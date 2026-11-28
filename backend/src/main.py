@@ -34,11 +34,9 @@ from src.api.v1.routers import students, drivers, reports, charts, auth, csv_syn
 # Import utilities
 from src.utils import auth_utils
 from fastapi import Depends
-from src.utils.auth_utils import require_admin, require_staff, check_permissions
+from src.utils.auth_utils import require_admin, require_staff, require_finance, check_permissions
 from src.core.models import UserRole
 
-# Roles allowed to see money/reports
-require_finance = check_permissions([UserRole.ADMIN, UserRole.TEACHER, UserRole.ACCOUNTANT])
 
 
 # Setup logging

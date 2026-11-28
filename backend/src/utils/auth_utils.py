@@ -463,6 +463,10 @@ require_any_authenticated = check_permissions(list(UserRole))
 STAFF_ROLES = [UserRole.ADMIN, UserRole.TEACHER, UserRole.ACCOUNTANT, UserRole.DRIVER]
 require_staff = check_permissions(STAFF_ROLES)
 
+# Money and revenue reports: admin and Office Clerk only. Teachers may not see fee data (SEC-3).
+FINANCE_ROLES = [UserRole.ADMIN, UserRole.ACCOUNTANT]
+require_finance = check_permissions(FINANCE_ROLES)
+
 async def get_current_user_optional(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_db)
