@@ -1,15 +1,9 @@
+import { escapeHtml } from './escape';
 // Error handling utilities for consistent error management
 
 /**
  * Custom error class for application-specific errors with additional metadata.
  */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 export class AppError extends Error {
     constructor(
@@ -29,10 +23,10 @@ export class AppError extends Error {
  */
 export function handleApiError(error: unknown, context: string): void {
     if (error instanceof AppError) {
-        showErrorToast(`${context}: ${escapeHtml(error.message)}`);
+        showErrorToast(`${context}: ${error.message}`);
         console.error(`[${context}] AppError:`, error);
     } else if (error instanceof Error) {
-        showErrorToast(`${context}: ${escapeHtml(error.message)}`);
+        showErrorToast(`${context}: ${error.message}`);
         console.error(`[${context}] Error:`, error);
     } else {
         showErrorToast(`${context}: An unexpected error occurred`);

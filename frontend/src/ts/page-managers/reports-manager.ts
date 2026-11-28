@@ -1,6 +1,7 @@
 // Reports page manager
 import { apiService } from '@/ts/services/api-service';
 import { formatRupees } from '@/ts/services/money';
+import { escapeHtml } from '../utils/escape';
 
 /**
  * Generates and updates all reports on the reports page.
@@ -8,13 +9,6 @@ import { formatRupees } from '@/ts/services/money';
  * then updates the UI with the retrieved information.
  * @returns {Promise<void>} Resolves when all reports have been generated and UI updated.
  */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 export async function generateAllReports(): Promise<void> {
     try {

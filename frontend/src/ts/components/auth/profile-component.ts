@@ -1,14 +1,8 @@
 // Profile Component - displays and allows editing of user profile information
 import { BaseComponent } from '@/ts/components/core/index';
+import { escapeHtml } from '../../utils/escape';
 
 /** User profile interface matching backend User model. */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 interface UserProfile {
     /** Unique identifier for the user. */

@@ -1,5 +1,6 @@
 import { BaseComponent } from '@/ts/components/core/index';
 import type { ChartData } from './types';
+import { escapeHtml } from '../../utils/escape';
 // Custom Element: Chart Component
 
 /**
@@ -77,9 +78,9 @@ class ChartComponent extends BaseComponent {
         const description = this.generateChartDescription();
 
         shadow.innerHTML = `
-            <div class="chart-container" role="application" aria-label="${title} ${type} chart application">
+            <div class="chart-container" role="application" aria-label="${escapeHtml(title)} ${escapeHtml(type)} chart application">
                 <div class="chart-header">
-                    <h3 id="chart-title">${title}</h3>
+                    <h3 id="chart-title">${escapeHtml(title)}</h3>
                     <button
                         id="chart-help-btn"
                         class="chart-help-btn"
@@ -96,12 +97,12 @@ class ChartComponent extends BaseComponent {
                         id="chart-canvas"
                         class="chart-canvas"
                         role="img"
-                        aria-label="${title} ${type} chart visualization"
+                        aria-label="${escapeHtml(title)} ${escapeHtml(type)} chart visualization"
                         aria-describedby="chart-description chart-data-table"
                         aria-details="chart-data-table"
                         tabindex="0"
                     ></canvas>
-                    <div id="chart-description" class="sr-only">${description}</div>
+                    <div id="chart-description" class="sr-only">${escapeHtml(description)}</div>
                 </div>
                 <div id="chart-data-table" class="sr-only" role="region" aria-label="Chart data table"></div>
                 <div
@@ -275,12 +276,12 @@ class ChartComponent extends BaseComponent {
         let tableHTML = `
             <table
                 role="table"
-                aria-label="${title || 'Chart'} data table - ${type} chart"
+                aria-label="${escapeHtml(title || 'Chart')} data table - ${escapeHtml(type)} chart"
                 aria-rowcount="${labels.length + 1}"
                 aria-colcount="4"
                 class="chart-data-table"
             >
-                <caption class="sr-only">${title || 'Chart'} showing ${labels.length} data points</caption>
+                <caption class="sr-only">${escapeHtml(title || 'Chart')} showing ${labels.length} data points</caption>
                 <thead>
                     <tr role="row">
                         <th scope="col" role="columnheader" aria-sort="none">Category</th>
@@ -299,10 +300,10 @@ class ChartComponent extends BaseComponent {
 
             tableHTML += `
                 <tr role="row" data-index="${index}">
-                    <td role="gridcell" aria-label="Category: ${label}">${label}</td>
+                    <td role="gridcell" aria-label="Category: ${escapeHtml(label)}">${escapeHtml(label)}</td>
                     <td role="gridcell" aria-label="Value: ${value}">${value}</td>
                     <td role="gridcell" aria-label="Percentage: ${percentage} percent">${percentage}%</td>
-                    <td role="gridcell" aria-label="Description: ${description}">${description}</td>
+                    <td role="gridcell" aria-label="Description: ${escapeHtml(description)}">${escapeHtml(description)}</td>
                 </tr>
             `;
         });

@@ -1,16 +1,10 @@
 // Chatbot Component - Main chat interface
 import { BaseComponent, ComponentProps, ComponentState, ComponentEventMap } from '@/ts/components/core/base-component';
+import { escapeHtml } from '../../utils/escape';
 
 /**
  * Enhanced TypeScript interfaces for chat functionality with strict typing
  */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 export interface ChatMessage {
     readonly id?: string;
@@ -615,8 +609,8 @@ What would you like to know?`,
                         <select id="conversation-select" class="conversation-select">
                             <option value="">Select Conversation...</option>
                             ${conversations.map(conv => `
-                                <option value="${conv.id}" ${currentConversation?.id === conv.id ? 'selected' : ''}>
-                                    ${conv.title || `Chat ${new Date(conv.created_at || 0).toLocaleDateString()}`}
+                                <option value="${escapeHtml(conv.id)}" ${currentConversation?.id === conv.id ? 'selected' : ''}>
+                                    ${escapeHtml(conv.title || `Chat ${new Date(conv.created_at || 0).toLocaleDateString()}`)}
                                 </option>
                             `).join('')}
                         </select>
@@ -733,9 +727,10 @@ What would you like to know?`,
      */
     private formatMessageContent(content: string): string {
         // Basic formatting for URLs, emails, etc.
-        return content
+        // Escape first, so message text can never add tags; the links below are the only HTML we add.
+        return escapeHtml(content)
             .replace(/\n/g, '<br>')
-            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>')
+            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
             .replace(/(\w+@\w+\.\w+)/g, '<a href="mailto:$1">$1</a>');
     }
 

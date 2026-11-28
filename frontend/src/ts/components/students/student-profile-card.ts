@@ -1,18 +1,13 @@
 // Custom Element: Student Profile Card
 import { BaseComponent } from '@/ts/components/core/index';
 import type { Student, ContactInfo, LocationDetails } from './types';
+import { escapeHtml } from '../../utils/escape';
+export { escapeHtml };
 
 /**
  * Custom web component that displays detailed student profile information in a card format.
  * Shows student avatar, basic info, contact details, and location information in an organized layout.
  */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-export function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 class StudentProfileCard extends BaseComponent {
     /** Current student data being displayed in the profile card */
