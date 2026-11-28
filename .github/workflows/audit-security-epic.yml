@@ -1,0 +1,126 @@
+name: Audit Security Epic
+
+# Read-only audit for Epic A (#71). This workflow reports issue status,
+# duplicate SEC keys, parent links, and dependency references. It never edits issues.
+on:
+  workflow_dispatch:
+
+permissions:
+  issues: read
+
+jobs:
+  audit-security-epic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Audit Epic A and SEC issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const epicNumber = 71;
+
+            const all = (await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "all", per_page: 100
+            })).filter(item => !item.pull_request);
+            const byNumber = new Map(all.map(item => [item.number, item]));
+            const epic = byNumber.get(epicNumber);
+
+            if (!epic) {
+              core.setFailed(`Epic #${epicNumber} was not found.`);
+              return;
+            }
+
+            const keyOf = issue =>
+              (issue.title.match(/^(SEC-\d+)\b/i) || [])[1]?.toUpperCase() || null;
+            const secIssues = all
+              .filter(issue => keyOf(issue))
+              .sort((a, b) => a.number - b.number);
+
+            const groups = new Map();
+            for (const issue of secIssues) {
+              const key = keyOf(issue);
+              if (!groups.has(key)) groups.set(key, []);
+              groups.get(key).push(issue);
+            }
+
+            const duplicateRows = [];
+            for (const [key, matches] of groups) {
+              if (matches.length > 1) {
+                duplicateRows.push([
+                  key,
+                  matches.map(issue => `#${issue.number} (${issue.state})`).join(", "),
+                  "Review duplicate; do not auto-close"
+                ]);
+              }
+            }
+
+            const rows = [];
+            for (const issue of secIssues) {
+              let parentText = "not checked";
+              try {
+                const response = await github.request(
+                  "GET /repos/{owner}/{repo}/issues/{issue_number}/parent",
+                  { owner, repo, issue_number: issue.number }
+                );
+                parentText = response.data?.number === epicNumber
+                  ? "linked to #71"
+                  : `linked to #${response.data?.number ?? "unknown"}`;
+              } catch (error) {
+                if (error.status === 404) parentText = "not linked as sub-issue";
+                else parentText = `parent check failed (${error.status ?? "unknown"})`;
+              }
+
+              const duplicate = (groups.get(keyOf(issue)) || []).length > 1;
+              const stateText = issue.state === "open" ? "OPEN" : "CLOSED";
+              const flags = [];
+              if (duplicate) flags.push("duplicate key");
+              if (issue.state === "open") flags.push("work not marked complete");
+              if (parentText !== "linked to #71") flags.push("check epic link");
+              rows.push([
+                keyOf(issue),
+                `#${issue.number} ${issue.title}`,
+                stateText,
+                parentText,
+                flags.length ? flags.join("; ") : "no issue"
+              ]);
+            }
+
+            const openCount = secIssues.filter(issue => issue.state === "open").length;
+            const closedCount = secIssues.length - openCount;
+            const duplicateCount = duplicateRows.length;
+
+            core.summary
+              .addHeading("Epic A — Security audit (#71)")
+              .addRaw(`Epic state: **${epic.state.toUpperCase()}**. This is a read-only audit; no issues were changed.\n\n`)
+              .addTable([
+                [{data: "Metric", header: true}, {data: "Count", header: true}],
+                ["SEC issues found", secIssues.length],
+                ["Open SEC issues", openCount],
+                ["Closed SEC issues", closedCount],
+                ["Duplicate SEC keys", duplicateCount]
+              ])
+              .addHeading("SEC issue status and epic links", 2)
+              .addTable([
+                [
+                  {data: "Key", header: true},
+                  {data: "Issue", header: true},
+                  {data: "State", header: true},
+                  {data: "Parent", header: true},
+                  {data: "Audit note", header: true}
+                ],
+                ...rows
+              ])
+              .addHeading("Duplicate keys requiring human review", 2)
+              .addTable([
+                [
+                  {data: "Key", header: true},
+                  {data: "Matching issues", header: true},
+                  {data: "Recommendation", header: true}
+                ],
+                ...(duplicateRows.length ? duplicateRows : [["—", "None found", "No duplicate SEC keys"]])
+              ])
+              .addRaw("\n**Important:** An open issue is not automatically proof that work is incomplete. Compare merged PRs and acceptance criteria before closing it. This workflow does not infer completion from PR titles and does not close duplicates.\n")
+              .write();
+
+            core.info(`Security audit complete: ${secIssues.length} SEC issues; ${openCount} open; ${duplicateCount} duplicate keys.`);
