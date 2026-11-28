@@ -1,0 +1,46 @@
+{
+  "updates": [
+    {
+      "issue": 71,
+      "title_prefix": "Epic A: Security",
+      "marker": "<!-- GEA-DPDP-CROSS:71 -->",
+      "section": "## Privacy and DPDP coordination\n- Security owns technical enforcement: authentication, backend authorization, secure rendering, infrastructure protection and security testing.\n- Coordinate role and field authorization with Privacy epic #74 and its data inventory (#88); do not define separate purpose, consent or retention rules in security tasks.\n- Reuse SEC-2 (#82) as the shared authorization foundation and SEC-3 (#83) for teacher fee-data restrictions.\n- Privacy audit, export safeguards and incident coordination remain owned by PRV-6 (#94), PRV-8 (#96) and PRV-7 (#95), respectively; security tasks provide the technical events and controls they depend on.\n- UI hiding or masking is supplementary and never replaces backend enforcement."
+    },
+    {
+      "issue": 74,
+      "title_prefix": "Epic B: Privacy and DPDP",
+      "marker": "<!-- GEA-DPDP-CROSS:74 -->",
+      "section": "## Cross-epic delivery and ownership\n- This epic owns privacy purpose, transparency, consent where applicable, data minimization, retention, rights-request handling, privacy audit, breach coordination, export safeguards and AI-data boundaries.\n- Security epic #71 owns technical authentication, authorization and platform protection. SEC-2 (#82) and SEC-3 (#83) enforce access restrictions; Privacy defines the approved purpose and data-field requirements those controls implement.\n- Students epic #75 applies privacy requirements to student workflows, including sensitive-field presentation (#109).\n- Dashboard epic #76 must use role-authorized, minimum-necessary data and must not introduce a parallel access-control policy.\n- Transport epic #77 applies approved purpose, access and retention rules to route and rider data; TRN-4 (#117) already depends on the data inventory (#88).\n- Reports epic #78 consumes SEC-2/SEC-3 authorization and coordinates print/export safeguards with PRV-8 (#96); RPT-1 (#119) already records this boundary.\n- App-wide UX epic #79 provides consistent privacy navigation, notice access and accessible interaction patterns without making legal or consent decisions in the client.\n\n## Governance gaps to track during implementation\n- Before production use, the school must record who approves privacy policy, handles requests/incidents, reviews retention and authorizes new data uses.\n- Inventory external processors/service providers and document their data categories, purpose, access, hosting/transfer location, retention/deletion and contractual/security review before enabling those integrations.\n- Confirm applicability, exemptions and any statutory timelines with the school and qualified counsel; do not encode an unreviewed legal interpretation as product behavior.\n- These governance checks do not create a second authorization or retention implementation: technical enforcement remains in the relevant Security and feature tasks."
+    },
+    {
+      "issue": 75,
+      "title_prefix": "Epic C: Students",
+      "marker": "<!-- GEA-DPDP-CROSS:75 -->",
+      "section": "## Privacy and security integration\n- Apply Privacy epic #74 requirements to student data collection, display, editing, lifecycle and disclosure.\n- Use the approved purpose, field access and retention decisions from PRV-1 (#88); do not add new student/guardian fields or repurpose existing fields without documenting their purpose and permitted roles.\n- Enforce record and field access through SEC-2 (#82); student screens must not implement a separate permission system.\n- Keep sensitive contact values masked by default through STU-7 (#109), with authorized reveal and audit behavior coordinated with PRV-6 (#94).\n- Student leaving-school and deletion flows must follow PRV-4 (#92); student-facing UI must not independently decide retention or deletion eligibility.\n- Any student-data print/export path must follow PRV-8 (#96) and the Reports epic (#78)."
+    },
+    {
+      "issue": 76,
+      "title_prefix": "Epic D: Dashboard",
+      "marker": "<!-- GEA-DPDP-CROSS:76 -->",
+      "section": "## Privacy and security integration\n- Dashboard data must be limited to the signed-in role's authorized scope and minimum information needed for the dashboard purpose.\n- Consume SEC-2 (#82) and SEC-3 (#83) authorized data; do not create dashboard-only student or fee authorization rules.\n- Do not expose student/guardian contact details or other sensitive fields by default. Any exceptional reveal must follow the approved field policy and PRV-6 (#94) audit requirements.\n- Dashboard links, summaries and notifications must not disclose records the user cannot open through the corresponding feature.\n- Any dashboard export or print action must follow PRV-8 (#96) and Reports epic #78."
+    },
+    {
+      "issue": 77,
+      "title_prefix": "Epic E: Transport",
+      "marker": "<!-- GEA-DPDP-CROSS:77 -->",
+      "section": "## Privacy and security integration\n- Transport workflows must use the purpose, permitted roles and retention decisions recorded through PRV-1 (#88); do not introduce or repurpose guardian-contact or student-location fields without approval.\n- Enforce rider record and field access through SEC-2 (#82), including driver-to-user association and assigned-route scope; route UI visibility is not an access-control boundary.\n- TRN-4 (#117) owns route/stop assignment validation and already depends on PRV-1; keep that dependency in place.\n- Audit sensitive rider-data access and assignment changes through the approved audit mechanism, coordinated with PRV-6 (#94).\n- Transport lists or reports that can be printed/exported must follow PRV-8 (#96) and Reports epic #78.\n- Any live location tracking must remain disabled until the school approves its purpose, access, retention and user transparency requirements."
+    },
+    {
+      "issue": 78,
+      "title_prefix": "Epic F: Reports and charts",
+      "marker": "<!-- GEA-DPDP-CROSS:78 -->",
+      "section": "## Privacy and security integration\n- Every report must have a documented purpose, minimum-required columns and permitted roles.\n- Consume SEC-2 (#82) and SEC-3 (#83) authorized records and fields; do not implement a parallel student/fee authorization layer.\n- Coordinate print and CSV confirmation, minimum-column safeguards, export restrictions and event recording with PRV-8 (#96) and PRV-6 (#94).\n- Report output must not reveal masked student/guardian fields or bypass field-level authorization through aggregation, filters or direct export endpoints.\n- RPT-1 (#119) is the integration point for the report catalogue and already records these dependencies."
+    },
+    {
+      "issue": 79,
+      "title_prefix": "Epic G: App-wide UX",
+      "marker": "<!-- GEA-DPDP-CROSS:79 -->",
+      "section": "## Privacy and security integration\n- Provide a consistent, accessible entry point to the school-approved privacy notice (#90) and privacy/request contact route (#93).\n- Reuse the notice, consent and request workflows owned by PRV-2 (#90), PRV-3 (#91) and PRV-5 (#93); do not create competing consent or rights-request records in general UX components.\n- AI chat availability and disclosure must follow PRV-9 (#97) and saved server-side policy; general UX controls must not bypass role or school settings.\n- Privacy-sensitive controls must be keyboard accessible, mobile-friendly, bilingual where required and provide clear saved, failed and unavailable states.\n- UI visibility is supplementary: backend authorization, retention, audit and export safeguards remain with their owning issues."
+    }
+  ]
+}
