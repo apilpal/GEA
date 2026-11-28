@@ -1,8 +1,8 @@
 # GEA Role-Scoped Student Data — SEC-2 Design
 
-**Status:** Proposed design for review  
-**Scope:** Backend authorization foundation only  
-**Parent:** Epic A — Security (#71)  
+**Status:** Design decision recorded; implementation still pending
+**Scope:** Backend authorization foundation only
+**Parent:** Epic A — Security (#71)
 **Primary issue:** SEC-2 — Limit student data by role (#82)
 
 ## 1. Purpose
@@ -41,7 +41,7 @@ This document is a design and sequencing proposal. It does not authorize collect
 ## 3. Role policy
 
 - **Admin:** access according to explicitly granted/approved permissions; do not treat role name alone as unrestricted access.
-- **Teacher:** students in assigned classes only; no fee/payment fields (SEC-3 owns fee endpoints and policy).
+- **Teacher:** students in classes assigned through either the class-teacher assignment or a subject-teacher assignment. The effective scope is the union of both assignment sources, with duplicate students returned only once. No fee/payment fields (SEC-3 owns fee endpoints and policy).
 - **Driver:** students on routes assigned to the authenticated driver, and only approved transport fields.
 - **Accountant/clerk:** only records and fields required for approved office/fee tasks; detailed fee policy belongs to SEC-3.
 - **Student/parent:** no access to other students; self/ward access requires verified relationship mapping and is not assumed by this design.
@@ -57,6 +57,9 @@ This document is a design and sequencing proposal. It does not authorize collect
 ## 5. Enforcement design
 
 - Centralize policy decisions in a backend service/dependency rather than duplicating role checks in routers.
+- For teachers, resolve the authenticated user to exactly one active teacher profile, then include students from both (a) sections where that teacher is the class teacher and (b) sections where that teacher is assigned to teach at least one subject. Combine these assignments as a set/SQL `OR` predicate so students in a section matching both paths are not duplicated.
+- Apply the same union rule to list, detail, search, and count queries. A direct-ID lookup must be constrained by the same scoped query; do not fetch a student globally and authorize only afterward.
+- If the user has no teacher profile, has conflicting/multiple teacher profiles, or assignment resolution fails, deny access (or return an empty scoped list only where that is the established API contract); never fall back to all students.
 - Scope SQL queries before pagination, aggregation, search or serialization.
 - For a direct ID outside the user's scope, return the application's consistent not-found/forbidden response without leaking record existence.
 - Use explicit response schemas/field allowlists per role and endpoint; do not serialize broad ORM objects.
@@ -66,16 +69,17 @@ This document is a design and sequencing proposal. It does not authorize collect
 
 ## 6. Test plan
 
-Cover authenticated and unauthenticated access, each supported role, assigned and unassigned teachers, assigned and unassigned drivers, cross-class and cross-route IDs, missing driver-user links, direct detail/search access, response-field allowlists, aggregate/count leakage, and fee-field denial for teachers. Include regression tests for existing admin workflows and migration upgrade behavior.
+Cover authenticated and unauthenticated access, each supported role, class-teacher-only, subject-teacher-only, and dual-assignment teachers, deduplication when both assignment paths point to the same section, unassigned teachers, assigned and unassigned drivers, cross-class and cross-route IDs, missing driver-user links, direct detail/search access, response-field allowlists, aggregate/count leakage, and fee-field denial for teachers. Include regression tests for existing admin workflows and migration upgrade behavior.
 
 ## 7. Delivery sequence
 
-1. Review this design and confirm role/field policy with the school.
-2. Confirm data semantics and assignment ownership with PRV-1, TRN-2 and TRN-4.
-3. Inspect current models, routers, services and Alembic head; write migration plan.
-4. Implement SEC-2 backend policy and tests only.
-5. Have dependent UI/report/transport issues consume the secured APIs.
-6. Verify issue boundaries and update the roadmap after each accepted change.
+1. Record the teacher assignment rule: class-teacher and subject-teacher assignments both grant class scope; their union is the effective scope.
+2. Review and confirm the remaining role/field policy with the school.
+3. Confirm data semantics and assignment ownership with PRV-1, TRN-2 and TRN-4.
+4. Inspect current models, routers, services and Alembic head; write migration plan.
+5. Implement SEC-2 backend policy and tests only.
+6. Have dependent UI/report/transport issues consume the secured APIs.
+7. Verify issue boundaries and update the roadmap after each accepted change.
 
 ## 8. Explicit non-goals
 
