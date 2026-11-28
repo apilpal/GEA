@@ -1,4 +1,4 @@
-# GEA Role-Scoped Student Data — SEC-2 Design
+# Role-Scoped Student Data — SEC-2 Design
 
 **Status:** Design decision recorded; implementation still pending
 **Scope:** Backend authorization foundation only

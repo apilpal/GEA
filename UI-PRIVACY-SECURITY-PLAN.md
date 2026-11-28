@@ -1,8 +1,8 @@
-# GEA UI, privacy and security issue plan
+# Application UI, privacy and security issue plan
 
 Nov 28, 2026 · @Apil Pal
 
-47 proposed issues in 7 epics, ordered so the security and privacy gaps found in the code come before the redesign. Sizes: S under a day, M one to three days, L about a week (rough guesses). This is a plan for Jira, not legal advice.
+47 proposed issues in 7 epics, ordered so the security and privacy gaps found in the code come before the redesign. Sizes: S under a day, M one to three days, L about a week (rough guesses). This is a plan for GitHub issues, not legal advice.
 
 ## What the code shows today
 

@@ -1,8 +1,8 @@
-# Gurukul Educational Academy: school management app
+# School Management Application
 
-A mobile-first Progressive Web App for Gurukul Educational Academy (Kaist, Jaswant Nagar, Etawah), built with a FastAPI backend and a TypeScript frontend. It runs on a phone in Termux with SQLite, no Docker needed.
+A mobile-first school operations Progressive Web App built with a FastAPI backend and a TypeScript frontend. It runs on a phone in Termux with SQLite, no Docker needed.
 
-**Status:** under active development, phase by phase (see [Roadmap](ROADMAP.md)). Done so far: school data model and demo data, backup and restore with a daily automatic backup, attendance entry, marks entry, fee payments and receipts, student scorecards, analytics, fee collection, mobile polish, and print and CSV exports. Next: security and privacy fixes and a screen-by-screen redesign (see [the plan](UI-PRIVACY-SECURITY-PLAN.md)), and a staff pilot at the school.
+**Status:** under active development, phase by phase (see [Roadmap](ROADMAP.md)). Done so far: school data model and demo data, backup and restore with a daily automatic backup, attendance entry, marks entry, fee payments and receipts, student scorecards, analytics, fee collection, mobile polish, and print and CSV exports. Next: security and privacy fixes and a screen-by-screen redesign (see [the plan](UI-PRIVACY-SECURITY-PLAN.md)), and preparation for a staff pilot.
 
 This repository is public and contains **fake demo data only**.
 
@@ -49,9 +49,12 @@ backend tests are in `backend/tests_school/` (see `CLAUDE.md` for the command).
 
 ## Documentation
 
-- The old `docs/` folder was removed because it was out of date. New documentation will be written after Phase 5. Until then, `CLAUDE.md`, `ROADMAP.md` and the GitHub issues are the reference.
+- [Contributor and technical guidance](CLAUDE.md)
 - [Roadmap](ROADMAP.md) - what is done, what is in progress and what comes next
+- [UI, privacy and security issue plan](UI-PRIVACY-SECURITY-PLAN.md)
 - [Changelog](CHANGELOG.md)
+
+Public documentation and examples are school-neutral. Institution identity is not yet a configurable application feature: the Settings field is a placeholder and the print/export header still uses a hard-coded value.
 
 ## Contributing
 
