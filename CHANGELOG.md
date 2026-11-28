@@ -19,4 +19,5 @@ Short history of what changed. Older entries were removed because they described
 - `CLAUDE.md` and `CONTRIBUTING.md` for contributors.
 
 ### Changed
+- SEC-2 (#82): the student list, search, detail and edit endpoints are limited by role in the backend. Admin and Office Clerk see every student; a teacher sees only students in classes of the current session where they are the class teacher or teach a subject (counted once); a teacher with no active teacher profile sees nobody. Drivers, students and parents are refused for now, until drivers can be linked to routes (TRN-2). Teachers still see the `fees` field until SEC-3.
 - Removed the old `docs/` folder, unused tools (MCP server, VS Code extension, old end-to-end and root tests, build scripts) and stale reports. New documentation will be written after Phase 5.

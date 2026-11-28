@@ -26,6 +26,11 @@ from sqlalchemy import select, func
 from typing import List
 from src.core.models import Student, StudentResponse, CreateStudentRequest, UpdateStudentRequest, DBStudent
 
+
+def _scoped(statement, scope):
+    """Apply a SEC-2 scope condition (None means no restriction)."""
+    return statement if scope is None else statement.where(scope)
+
 logger = logging.getLogger(__name__)
 
 class StudentService:
@@ -37,7 +42,7 @@ class StudentService:
     """
 
     @staticmethod
-    async def get_students(db: AsyncSession, skip: int = 0, limit: int = 100) -> StudentResponse:
+    async def get_students(db: AsyncSession, skip: int = 0, limit: int = 100, scope=None) -> StudentResponse:
         """Retrieve paginated list of students from the database.
 
         Fetches students with pagination support for efficient data loading
@@ -60,10 +65,10 @@ class StudentService:
             logger.info("Starting get_students operation")
             logger.info(f"Database session type: {type(db)}")
             try:
-                db_students_result = await db.execute(select(DBStudent).offset(skip).limit(limit))
+                db_students_result = await db.execute(_scoped(select(DBStudent), scope).order_by(DBStudent.id).offset(skip).limit(limit))
                 logger.info("Successfully used select() in get_students")
                 db_students = db_students_result.scalars().all()
-                total_count_result = await db.execute(select(func.count(DBStudent.id)))
+                total_count_result = await db.execute(_scoped(select(func.count(DBStudent.id)), scope))
                 total_count = total_count_result.scalar()
             except Exception as e:
                 logger.error(f"Error in student service get_students: {e}")
@@ -88,7 +93,7 @@ class StudentService:
             raise HTTPException(status_code=500, detail=f"Error retrieving student data: {str(e)}")
 
     @staticmethod
-    async def get_student_by_id(db: AsyncSession, student_id: int) -> Student:
+    async def get_student_by_id(db: AsyncSession, student_id: int, scope=None) -> Student:
         """Retrieve a single student by their unique identifier.
 
         Fetches complete student information including contact details,
@@ -106,7 +111,7 @@ class StudentService:
             HTTPException: If student not found (404) or database error occurs (500)
         """
         try:
-            result = await db.execute(select(DBStudent).where(DBStudent.id == student_id))
+            result = await db.execute(_scoped(select(DBStudent).where(DBStudent.id == student_id), scope))
             db_student = result.scalar_one_or_none()
             if not db_student:
                 raise HTTPException(status_code=404, detail=f"Student with id {student_id} not found")
@@ -195,7 +200,7 @@ class StudentService:
             raise HTTPException(status_code=500, detail=f"Error creating student: {str(e)}")
 
     @staticmethod
-    async def update_student(db: AsyncSession, student_id: int, student_update: UpdateStudentRequest) -> Student:
+    async def update_student(db: AsyncSession, student_id: int, student_update: UpdateStudentRequest, scope=None) -> Student:
         """Update an existing student's information with partial data.
 
         Allows partial updates to student information. Only the fields provided
@@ -217,7 +222,7 @@ class StudentService:
                            or database operation fails (500)
         """
         try:
-            result = await db.execute(select(DBStudent).where(DBStudent.id == student_id))
+            result = await db.execute(_scoped(select(DBStudent).where(DBStudent.id == student_id), scope))
             db_student = result.scalar_one_or_none()
             if not db_student:
                 raise HTTPException(status_code=404, detail=f"Student with id {student_id} not found")
@@ -302,7 +307,7 @@ class StudentService:
             raise HTTPException(status_code=500, detail=f"Error deleting student: {str(e)}")
 
     @staticmethod
-    async def search_students(db: AsyncSession, query: str) -> StudentResponse:
+    async def search_students(db: AsyncSession, query: str, scope=None) -> StudentResponse:
         """Search for students across multiple fields using case-insensitive matching.
 
         Performs comprehensive search across student name, father's name, class,
@@ -327,12 +332,12 @@ class StudentService:
         try:
             if not query:
                 # Return all students if no query
-                result = await db.execute(select(DBStudent))
+                result = await db.execute(_scoped(select(DBStudent), scope))
                 db_students = result.scalars().all()
             else:
                 query_lower = query.lower()
                 # Search across multiple fields
-                result = await db.execute(select(DBStudent).where(
+                result = await db.execute(_scoped(select(DBStudent), scope).where(
                     (DBStudent.name.ilike(f"%{query}%")) |
                     (DBStudent.father_name.ilike(f"%{query}%")) |
                     (DBStudent.class_.ilike(f"%{query}%")) |
