@@ -48,7 +48,7 @@ jobs:
                   continue;
                 }
                 if (!apply) {
-                  summary.push({issue: item.issue, status: 'PREVIEW', title: issue.title});
+                  summary.push({issue: item.issue, status: 'PREVIEW', title: issue.title, section: item.section});
                   continue;
                 }
                 const body = (issue.body || '').trimEnd() + '\n\n' + item.marker + '\n\n' + item.section + '\n';
@@ -67,7 +67,10 @@ jobs:
               .addHeading(apply ? 'DPDP cross-epic update results' : 'DPDP cross-epic preview')
               .addTable([
                 [{data:'Issue',header:true},{data:'Status',header:true},{data:'Details',header:true}],
-                ...summary.map(x => [String(x.issue), x.status, x.reason || x.title || ''])
+                ...summary.map(x => [String(x.issue), x.status, x.reason || (x.title ? x.title + '\n\n' + (x.section || '') : '')])
               ])
               .addRaw('\nNo issues are created, closed, relabelled or reassigned by this workflow.')
               .write();
+            if (summary.some(x => x.status === 'FAILED')) {
+              core.setFailed('One or more epic updates failed validation. Review the summary.');
+            }
