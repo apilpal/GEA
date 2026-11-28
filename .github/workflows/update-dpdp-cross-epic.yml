@@ -1,0 +1,73 @@
+name: Update DPDP cross-epic roadmap
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_update:
+        description: "Set true only after reviewing the preview"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Preview or update epic descriptions
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('.github/issue-data/dpdp-cross-epic-updates.json', 'utf8'));
+            const apply = ${{ inputs.confirm_update }};
+            const summary = [];
+            for (const item of data.updates) {
+              try {
+                const { data: issue } = await github.rest.issues.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: item.issue
+                });
+                if (issue.pull_request || issue.state !== 'open') {
+                  summary.push({issue: item.issue, status: 'SKIPPED', reason: 'Not an open issue'});
+                  continue;
+                }
+                if (!issue.title.startsWith(item.title_prefix)) {
+                  summary.push({issue: item.issue, status: 'FAILED', reason: 'Title mismatch: ' + issue.title});
+                  continue;
+                }
+                if ((issue.body || '').includes(item.marker)) {
+                  summary.push({issue: item.issue, status: 'ALREADY_PRESENT'});
+                  continue;
+                }
+                if (!apply) {
+                  summary.push({issue: item.issue, status: 'PREVIEW', title: issue.title});
+                  continue;
+                }
+                const body = (issue.body || '').trimEnd() + '\n\n' + item.marker + '\n\n' + item.section + '\n';
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: item.issue,
+                  body
+                });
+                summary.push({issue: item.issue, status: 'UPDATED'});
+              } catch (error) {
+                summary.push({issue: item.issue, status: 'FAILED', reason: error.message});
+              }
+            }
+            await core.summary
+              .addHeading(apply ? 'DPDP cross-epic update results' : 'DPDP cross-epic preview')
+              .addTable([
+                [{data:'Issue',header:true},{data:'Status',header:true},{data:'Details',header:true}],
+                ...summary.map(x => [String(x.issue), x.status, x.reason || x.title || ''])
+              ])
+              .addRaw('\nNo issues are created, closed, relabelled or reassigned by this workflow.')
+              .write();
