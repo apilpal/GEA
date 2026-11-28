@@ -8,7 +8,7 @@ import type { Student, ContactInfo, LocationDetails } from './types';
  */
 
 /** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
+export function escapeHtml(value: unknown): string {
     return String(value ?? '').replace(/[&<>\"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[character]!);
@@ -91,9 +91,9 @@ class StudentProfileCard extends BaseComponent {
                                 <div>
                                     <dt>Secondary Mobile:</dt>
                                     <dd>
-                                        <a href="tel:${contactInfo.secondary_mobile}"
-                                           aria-label="Call secondary mobile number: ${contactInfo.secondary_mobile}">
-                                            ${contactInfo.secondary_mobile}
+                                        <a href="tel:${escapeHtml(contactInfo.secondary_mobile)}"
+                                           aria-label="Call secondary mobile number: ${escapeHtml(contactInfo.secondary_mobile)}">
+                                            ${escapeHtml(contactInfo.secondary_mobile)}
                                         </a>
                                     </dd>
                                 </div>
@@ -102,9 +102,9 @@ class StudentProfileCard extends BaseComponent {
                                 <dt>Father Contact:</dt>
                                 <dd>
                                     ${contactInfo.father_contact ? `
-                                        <a href="tel:${contactInfo.father_contact}"
-                                           aria-label="Call father's contact number: ${contactInfo.father_contact}">
-                                            ${contactInfo.father_contact}
+                                        <a href="tel:${escapeHtml(contactInfo.father_contact)}"
+                                           aria-label="Call father's contact number: ${escapeHtml(contactInfo.father_contact)}">
+                                            ${escapeHtml(contactInfo.father_contact)}
                                         </a>
                                     ` : 'N/A'}
                                 </dd>
@@ -120,7 +120,7 @@ class StudentProfileCard extends BaseComponent {
                             </div>
                             <div>
                                 <dt>Area:</dt>
-                                <dd>${locationDetails.area || 'N/A'}</dd>
+                                <dd>${escapeHtml(locationDetails.area || 'N/A')}</dd>
                             </div>
                             <div>
                                 <dt>Full Address:</dt>
