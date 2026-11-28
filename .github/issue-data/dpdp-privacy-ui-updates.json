@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "description": "Append product/UI-focused privacy experience scope to existing PRV issues. Existing descriptions are preserved. Preview by default; apply only after explicit workflow confirmation.",
+  "updates": [
+    {
+      "issue": 88,
+      "title_prefix": "PRV-1: Inventory personal data fields and retention",
+      "marker": "<!-- GEA-DPDP-UI:PRV-1 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-1 -->\n## Privacy experience scope\n- Provide an admin-only data inventory view showing the field/category, purpose, source/module, permitted roles, owner and retention status.\n- Support search and filtering by module and data category.\n- Link inventory entries to the relevant student, guardian, attendance, fee, transport or account feature without displaying real personal values in the inventory.\n- Keep the inventory understandable to school administrators; detailed legal analysis remains a school/counsel review responsibility.\n\n## UI acceptance criteria\n- An authorized administrator can browse and filter the inventory.\n- The screen displays metadata, not actual student or guardian records.\n- Unauthorized roles cannot open the inventory.\n- Empty, loading and error states are provided.\n\n## Boundary\nThis screen documents data use; backend authorization and retention enforcement remain owned by their respective implementation tasks."
+    },
+    {
+      "issue": 89,
+      "title_prefix": "PRV-10: Encrypt and offload backups",
+      "marker": "<!-- GEA-DPDP-UI:PRV-10 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-10 -->\n## UI boundary\nThis remains a backend/operations task; no general user-facing privacy screen is required.\n- If a backup health/status view is added, make it admin-only and show only safe operational status, last successful backup and last restore-check result.\n- Never display encryption keys, credentials, raw backup contents or sensitive filesystem paths.\n- Keep backup creation, encryption, off-device storage and restore verification enforced by backend/operations code, not by UI controls."
+    },
+    {
+      "issue": 90,
+      "title_prefix": "PRV-2: Add bilingual privacy notice",
+      "marker": "<!-- GEA-DPDP-UI:PRV-2 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-2 -->\n## Privacy experience scope\n- Build a readable privacy notice screen in English and Hindi, with language switching.\n- Show the notice during the appropriate first-use/sign-in flow and provide a persistent Privacy link from the application navigation or account area.\n- Present concise sections for information used, why it is used, who can access it, retention summary, available controls and the school's privacy contact.\n- Display the notice version and the date it was last updated.\n\n## UI acceptance criteria\n- Text is readable on mobile and desktop and supports the application's existing theme.\n- The user can switch languages without losing their place.\n- The notice is accessible again after initial presentation.\n- Notice presentation/version acknowledgement is recorded by the backend where required.\n\n## Boundary\nKeep the notice plain-language and school-approved. Do not put lengthy legal analysis or unsupported compliance claims into the interface."
+    },
+    {
+      "issue": 91,
+      "title_prefix": "PRV-3: Record guardian consent and withdrawal",
+      "marker": "<!-- GEA-DPDP-UI:PRV-3 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-3 -->\n## Privacy experience scope\n- Provide a guardian-facing consent screen for uses that the school has approved for consent collection.\n- Show each use separately with a short explanation and clear allow/decline choices.\n- Show current consent status, the notice/version presented and the date of the decision.\n- Provide a withdrawal action where applicable, with a confirmation step and a clear result.\n- Provide an authorized school-admin view to inspect consent status and history without exposing unrelated student data.\n\n## UI acceptance criteria\n- Consent is not preselected or bundled into an ambiguous all-purpose choice.\n- Grant, decline and withdrawal states are visually distinct.\n- The interface reflects the saved backend decision, not an unsaved local toggle.\n- A failed save is clearly reported and does not falsely show consent as recorded.\n- Consent history is read-only to ordinary users.\n\n## Boundary\nThe school-approved consent rules and backend records determine whether a consent prompt is required. UI state alone is not proof of consent."
+    },
+    {
+      "issue": 92,
+      "title_prefix": "PRV-4: Retention and left-school status",
+      "marker": "<!-- GEA-DPDP-UI:PRV-4 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-4 -->\n## Privacy experience scope\n- Replace destructive student deletion controls with a clear “Mark as left school” action.\n- Show the student's current lifecycle status and, to authorized administrators only, a simple retention/deletion eligibility status.\n- Require a confirmation that identifies the selected student before changing lifecycle status.\n- Provide an admin view of records awaiting an approved retention action, with status and processing outcome.\n\n## UI acceptance criteria\n- Ordinary student workflows cannot trigger hard deletion.\n- The confirmation screen makes the selected record clear and supports cancel.\n- The interface distinguishes active, left-school, retained and deletion-processed states where those states exist in the backend.\n- The UI never promises a deletion date unless the backend has calculated and confirmed it.\n- All lifecycle changes are persisted and auditable.\n\n## Boundary\nThe backend enforces retention periods and deletion eligibility. The UI must not independently decide when data may be deleted."
+    },
+    {
+      "issue": 93,
+      "title_prefix": "PRV-5: Add personal-data rights requests",
+      "marker": "<!-- GEA-DPDP-UI:PRV-5 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-5 -->\n## Privacy experience scope\n- Provide a simple request form for access, correction and deletion/erasure requests where supported.\n- Provide a request-tracking view showing reference number, submitted date, request type, current status and outcome.\n- Provide an authorized admin work queue with assignment, status changes, response notes and completion controls.\n- Show a clear school privacy contact and escalation route.\n- Keep request details scoped to the requester and authorized staff.\n\n## UI acceptance criteria\n- Users can submit a request without seeing another person's request.\n- The requester can track progress without seeing internal-only notes.\n- Admins can assign, update and resolve requests.\n- The interface explains when an action cannot proceed and provides a reason or next step.\n- Sensitive values are not copied into general activity logs or notifications.\n\n## Boundary\nIdentity verification, authorization, response decisions and data operations must be enforced by backend services. The UI is the request and tracking experience, not an automatic promise that every requested action will be granted."
+    },
+    {
+      "issue": 94,
+      "title_prefix": "PRV-6: Audit sensitive-data access and exports",
+      "marker": "<!-- GEA-DPDP-UI:PRV-6 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-6 -->\n## Privacy experience scope\n- Provide an admin-only privacy activity screen for sensitive-data views/reveals, edits, exports, print actions and consent changes.\n- Support filtering by date range, action type, actor and affected record reference where authorized.\n- Show a concise event detail view with actor, time, action, result and reason/context where available.\n- Provide pagination and clear empty/loading/error states.\n\n## UI acceptance criteria\n- Only authorized administrators or explicitly permitted reviewers can access the activity screen.\n- The screen never displays sensitive field values or copies them into event details.\n- Filters and pagination operate on server-authorized results.\n- Access to the audit screen itself is controlled and auditable.\n- The interface makes it clear when no events match the selected filters.\n\n## Boundary\nThe backend creates, protects and retains audit events. The UI only presents authorized audit metadata and must not become a second audit store."
+    },
+    {
+      "issue": 95,
+      "title_prefix": "PRV-7: Define breach response and alerts",
+      "marker": "<!-- GEA-DPDP-UI:PRV-7 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-7 -->\n## Privacy experience scope\n- Provide an admin-only incident workspace to record an incident, assign an owner, set a status and track response actions.\n- Show a concise operational alert panel for configured unusual access-refusal or export-activity signals.\n- Provide a timeline of status changes and response actions.\n- Keep notification templates configurable and subject to school approval.\n\n## UI acceptance criteria\n- Only authorized incident responders can view or update incident records.\n- The workspace supports new, investigating, contained, resolved and closed states, or the equivalent approved status model.\n- Alerts link to relevant operational context without exposing sensitive student data.\n- Updates are recorded in an audit trail.\n- The UI does not automatically send external notifications unless a separately approved and tested notification path exists.\n\n## Boundary\nDetection, incident classification, evidence preservation and notification obligations are operational/backend responsibilities. The UI supports tracking and coordination."
+    },
+    {
+      "issue": 96,
+      "title_prefix": "PRV-8: Safeguard exports and printouts",
+      "marker": "<!-- GEA-DPDP-UI:PRV-8 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-8 -->\n## Privacy experience scope\n- Provide a consistent export/print confirmation step showing the report name, purpose, selected filters and included columns before generation.\n- Make unavailable export actions visibly disabled with a short explanation.\n- Show export progress and a clear success/failure result.\n- Where supported, provide a short-lived download action after successful generation.\n- Show a concise reminder to handle printed/exported student information carefully.\n\n## UI acceptance criteria\n- The preview reflects the actual fields and filters that will be exported.\n- The UI never offers an export that the backend would deny.\n- Direct export requests remain protected even when the UI action is hidden.\n- Successful and failed export attempts are communicated clearly.\n- The screen does not expose generated files to other users.\n\n## Boundary\nThe backend determines authorized records and columns, generates files and records export events. UI restrictions are supplementary and do not replace server-side enforcement."
+    },
+    {
+      "issue": 97,
+      "title_prefix": "PRV-9: Limit AI chat personal data",
+      "marker": "<!-- GEA-DPDP-UI:PRV-9 -->",
+      "addendum": "<!-- GEA-DPDP-UI:PRV-9 -->\n## Privacy experience scope\n- Provide a clear AI-use disclosure before a user starts an AI chat where the feature is enabled.\n- Provide admin controls to enable/disable AI chat and select the approved role availability.\n- Show users a short reminder not to enter student names, contact details or raw personal records.\n- If chat is disabled by school policy or role, show a clear unavailable state rather than an active input.\n- If approved, provide a way to clear the user's chat history where supported by the backend.\n\n## UI acceptance criteria\n- AI availability follows the saved server-side school and role settings.\n- Disabled users cannot activate chat by manipulating the frontend.\n- The disclosure is readable and available again from the chat interface.\n- Chat history controls reflect actual backend deletion/retention behavior.\n- No sensitive student data is placed into prompts or client-side history by the UI.\n\n## Boundary\nPrompt filtering, data minimization, model hosting and history retention are backend responsibilities. UI warnings do not make unsafe data submission safe."
+    }
+  ]
+}
