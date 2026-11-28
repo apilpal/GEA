@@ -90,15 +90,24 @@ class AuthService {
     }
 
     /**
-     * Store access token in memory (cookie minimization strategy).
-     * @param {string} token - Access token to store.
+     * Keep the access token in memory only (SEC-4). It is never written to localStorage, where any script
+     * on the page could read it. The browser keeps the real session in the HttpOnly cookie set at login,
+     * which is sent with every request, so a reload does not need the token in JavaScript.
+     * @param {string} token - Access token to keep for this page load.
      */
     private storeAccessToken(token: string) {
         this.currentAccessToken = token;
+        this.removeLegacyStoredToken();
+    }
+
+    /** Remove an access token that an older version of the app saved in localStorage. */
+    private removeLegacyStoredToken(): void {
         try {
-            localStorage.setItem(this.ACCESS_TOKEN_KEY, token);
-        } catch (error) {
-            console.error('[AUTH] Failed to store access token in localStorage:', error);
+            localStorage.removeItem(this.ACCESS_TOKEN_KEY);
+            localStorage.removeItem('auth_token');
+            sessionStorage.removeItem('auth_token');
+        } catch {
+            // storage may be blocked; nothing to remove then
         }
     }
 
@@ -107,21 +116,7 @@ class AuthService {
      * @returns {string | null} Access token or null if not found.
      */
     private getStoredAccessToken(): string | null {
-        if (this.currentAccessToken) {
-            return this.currentAccessToken;
-        }
-
-        try {
-            const stored = localStorage.getItem(this.ACCESS_TOKEN_KEY);
-            if (stored) {
-                this.currentAccessToken = stored;
-                return stored;
-            }
-        } catch (error) {
-            console.error('[AUTH] Failed to retrieve access token from localStorage:', error);
-        }
-
-        return null;
+        return this.currentAccessToken;
     }
 
     /**
@@ -129,11 +124,7 @@ class AuthService {
      */
     private clearAccessToken() {
         this.currentAccessToken = null;
-        try {
-            localStorage.removeItem(this.ACCESS_TOKEN_KEY);
-        } catch (error) {
-            console.error('[AUTH] Failed to clear access token from localStorage:', error);
-        }
+        this.removeLegacyStoredToken();
     }
 
     /**
@@ -141,9 +132,9 @@ class AuthService {
      * @returns {Promise<boolean>} True if token is valid or successfully refreshed.
      */
     private async validateAndRefreshToken(): Promise<boolean> {
-        const token = this.getStoredAccessToken();
-        if (!token) {
-            console.log('[AUTH] No access token found, stopping validation');
+        // After a reload the token is not in memory; the HttpOnly cookie still proves the session.
+        if (!this.getStoredUser()) {
+            console.log('[AUTH] No signed-in user found, stopping validation');
             this.stopTokenValidation();
             return false;
         }
@@ -350,12 +341,7 @@ class AuthService {
             }
 
             // Make authenticated request with explicit authorization header
-            const authHeader = this.getAuthHeader();
-            if (!authHeader) {
-                console.log('[AUTH] No access token available');
-                return { error: 'Not authenticated' };
-            }
-
+            // The HttpOnly cookie carries the session, so no token is needed in JavaScript.
             console.log('[AUTH] Making authenticated request to /auth/me');
             const response = await apiService.get<AuthUser>('/auth/me');
 
@@ -399,11 +385,11 @@ class AuthService {
     async initialize(): Promise<void> {
         console.log('[AUTH] Initializing enhanced auth service');
 
-        // Check if we have stored tokens
-        const hasToken = this.getStoredAccessToken() !== null;
+        // An older version kept the token in localStorage: remove it. The session lives in the HttpOnly cookie.
+        this.removeLegacyStoredToken();
         const hasUser = this.getStoredUser() !== null;
 
-        if (hasToken && hasUser) {
+        if (hasUser) {
             console.log('[AUTH] Found existing session, starting token validation');
             this.startTokenValidation();
 
@@ -413,9 +399,6 @@ class AuthService {
                 console.log('[AUTH] Session validation failed, clearing stored data');
                 this.clearStoredData();
             }
-        } else if (hasToken || hasUser) {
-            console.log('[AUTH] Incomplete session data, clearing storage');
-            this.clearStoredData();
         }
     }
 
@@ -428,13 +411,11 @@ class AuthService {
 
         // Check if we have basic stored data
         const user = this.getStoredUser();
-        const token = this.getStoredAccessToken();
 
-        console.log('[AUTH] Stored user:', user ? JSON.stringify(user, null, 2) : 'null');
-        console.log('[AUTH] Stored token:', token ? 'present' : 'null');
+        console.log('[AUTH] Stored user:', user ? 'present' : 'null');
 
-        if (!user || !token) {
-            console.log('[AUTH] No stored user or token, not authenticated');
+        if (!user) {
+            console.log('[AUTH] No stored user, not authenticated');
             return false;
         }
 

@@ -180,9 +180,9 @@ class ChatbotComponent extends BaseComponent<
                 const response = await fetch('/api/v1/chat/message', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${this.getAuthToken()}`
+                        'Content-Type': 'application/json'
                     },
+                    credentials: 'include',
                     body: JSON.stringify(request)
                 });
 
@@ -195,9 +195,7 @@ class ChatbotComponent extends BaseComponent<
 
             getConversations: async () => {
                 const response = await fetch('/api/v1/chat/conversations', {
-                    headers: {
-                        'Authorization': `Bearer ${this.getAuthToken()}`
-                    }
+                    credentials: 'include'
                 });
 
                 if (!response.ok) {
@@ -211,9 +209,9 @@ class ChatbotComponent extends BaseComponent<
                 const response = await fetch('/api/v1/chat/conversation', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${this.getAuthToken()}`
+                        'Content-Type': 'application/json'
                     },
+                    credentials: 'include',
                     body: JSON.stringify({ title })
                 });
 
@@ -226,13 +224,6 @@ class ChatbotComponent extends BaseComponent<
         };
     }
 
-    /**
-     * Get authentication token for API requests
-     */
-    private getAuthToken(): string | null {
-        // This would typically get the token from your auth system
-        return localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token');
-    }
 
     /**
      * Load user's conversations from the API
@@ -304,9 +295,7 @@ What would you like to know?`,
     private async loadConversationHistory(conversationId: string) {
         try {
             const response = await fetch(`/api/v1/chat/history/${conversationId}`, {
-                headers: {
-                    'Authorization': `Bearer ${this.getAuthToken()}`
-                }
+                credentials: 'include'
             });
 
             if (response.ok) {
