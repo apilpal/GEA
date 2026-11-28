@@ -103,9 +103,7 @@ describe('ChatbotComponent', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
 
       expect(mockFetch).toHaveBeenCalledWith('/api/v1/chat/conversations', {
-        headers: {
-          'Authorization': 'Bearer mock-auth-token'
-        }
+        credentials: 'include'
       });
     });
 
@@ -560,32 +558,16 @@ describe('ChatbotComponent', () => {
   });
 
   describe('Authentication', () => {
-    it('should get auth token from localStorage', () => {
-      mockLocalStorage.getItem.mockReturnValue('local-token');
+    it('sends the HttpOnly session cookie and never reads a token from browser storage', async () => {
+      mockLocalStorage.getItem.mockClear();
+      mockSessionStorage.getItem.mockClear();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ conversations: [] }) });
 
-      const token = component['getAuthToken']();
+      await component['chatService'].getConversations();
 
-      expect(mockLocalStorage.getItem).toHaveBeenCalledWith('auth_token');
-      expect(token).toBe('local-token');
-    });
-
-    it('should fallback to sessionStorage for auth token', () => {
-      mockLocalStorage.getItem.mockReturnValue(null);
-      mockSessionStorage.getItem.mockReturnValue('session-token');
-
-      const token = component['getAuthToken']();
-
-      expect(mockSessionStorage.getItem).toHaveBeenCalledWith('auth_token');
-      expect(token).toBe('session-token');
-    });
-
-    it('should return null when no auth token available', () => {
-      mockLocalStorage.getItem.mockReturnValue(null);
-      mockSessionStorage.getItem.mockReturnValue(null);
-
-      const token = component['getAuthToken']();
-
-      expect(token).toBeNull();
+      expect(mockFetch).toHaveBeenLastCalledWith('/api/v1/chat/conversations', { credentials: 'include' });
+      expect(mockLocalStorage.getItem).not.toHaveBeenCalledWith('auth_token');
+      expect(mockSessionStorage.getItem).not.toHaveBeenCalledWith('auth_token');
     });
   });
 
@@ -635,9 +617,7 @@ describe('ChatbotComponent', () => {
       await Promise.resolve(); // Allow async operations to complete
 
       expect(mockFetch).toHaveBeenCalledWith('/api/v1/chat/history/test-conv', {
-        headers: {
-          'Authorization': 'Bearer mock-auth-token'
-        }
+        credentials: 'include'
       });
     });
   });

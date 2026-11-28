@@ -29,10 +29,6 @@ class ApiService {
         return url.toString();
     }
 
-    private getAccessToken(): string | null {
-        try { return localStorage.getItem('access_token'); } catch { return null; }
-    }
-
     private async request<T>(
         method: string,
         endpoint: string,
@@ -48,9 +44,8 @@ class ApiService {
         const headers = new Headers({ Accept: 'application/json' });
         if (body !== undefined) headers.set('Content-Type', 'application/json');
 
+        // SEC-4: no token is kept in JavaScript. The HttpOnly session cookie goes with every request (credentials: 'include').
         const isPublicAuthEndpoint = /\/auth\/(login|bypass-login|token\/refresh)$/.test(endpoint);
-        const token = this.getAccessToken();
-        if (token && !isPublicAuthEndpoint) headers.set('Authorization', `Bearer ${token}`);
 
         try {
             const response = await fetch(this.buildUrl(endpoint, params), {

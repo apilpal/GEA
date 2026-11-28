@@ -163,20 +163,16 @@ export class ChatService {
      * Initialize authentication token
      */
     private initializeAuth() {
-        this.authToken = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token');
+        // SEC-4: nothing is read from browser storage; requests use the HttpOnly session cookie.
+        this.authToken = null;
     }
 
     /**
      * Set authentication token
      */
     public setAuthToken(token: string) {
-        this.authToken = token;
-        if (token) {
-            localStorage.setItem('auth_token', token);
-        } else {
-            localStorage.removeItem('auth_token');
-            sessionStorage.removeItem('auth_token');
-        }
+        // Kept in memory only (SEC-4): never written to localStorage.
+        this.authToken = token || null;
     }
 
     /**
