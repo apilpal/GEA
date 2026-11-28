@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../utils/escape';
 // Loading Component for dynamic imports and async operations
 
 /**
@@ -51,7 +52,7 @@ export class LoadingComponent extends HTMLElement {
             </style>
             <div class="loading-container">
                 <icon-spinner class="spinner" size="24"></icon-spinner>
-                <span class="message">${message}</span>
+                <span class="message">${escapeHtml(message)}</span>
             </div>
         `;
 

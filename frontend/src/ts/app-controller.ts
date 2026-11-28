@@ -4,6 +4,7 @@ import { initializeNavigation } from '@/ts/router';
 import { authContext } from './components/auth/auth-context';
 import { authService } from './services/auth-service';
 import { registerAllComponents } from './components/registry';
+import { escapeHtml } from './utils/escape';
 
 // Register all components using the unified registry system
 // This ensures consistent registration and prevents conflicts
@@ -440,8 +441,8 @@ function updateUserDisplay(): void {
     const userInfo = document.getElementById('user-info');
     if (userInfo && authContextState?.user) {
         userInfo.innerHTML = `
-            <span class="user-name">${authContextState.user.username}</span>
-            <span class="user-role">${authContextState.user.role}</span>
+            <span class="user-name">${escapeHtml(authContextState.user.username)}</span>
+            <span class="user-role">${escapeHtml(authContextState.user.role)}</span>
         `;
     }
 }

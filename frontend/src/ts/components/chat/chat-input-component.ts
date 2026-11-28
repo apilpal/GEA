@@ -1,5 +1,6 @@
 // Chat Input Component - Enhanced input for chat messages
 import { BaseComponent } from '@/ts/components/core/base-component';
+import { escapeHtml } from '../../utils/escape';
 
 /**
  * Props for the chat input component
@@ -415,7 +416,7 @@ class ChatInputComponent extends BaseComponent {
                     <div class="textarea-container">
                         <textarea
                             class="message-input"
-                            placeholder="${this.props.placeholder || 'Type your message...'}"
+                            placeholder="${escapeHtml(this.props.placeholder || 'Type your message...')}"
                             maxlength="${this.props.maxLength || 1000}"
                             rows="1"
                             ${this.props.disabled ? 'disabled' : ''}
@@ -487,8 +488,8 @@ class ChatInputComponent extends BaseComponent {
      */
     private renderQuickReplies(): string {
         return this.QUICK_REPLIES.map(reply => `
-            <button class="quick-reply-btn" data-reply="${reply}">
-                ${reply}
+            <button class="quick-reply-btn" data-reply="${escapeHtml(reply)}">
+                ${escapeHtml(reply)}
             </button>
         `).join('');
     }
@@ -502,7 +503,7 @@ class ChatInputComponent extends BaseComponent {
                 ${this.state.suggestions.map((suggestion, index) => `
                     <div class="suggestion-item ${index === this.state.selectedSuggestionIndex ? 'selected' : ''}"
                          data-index="${index}">
-                        ${suggestion}
+                        ${escapeHtml(suggestion)}
                     </div>
                 `).join('')}
             </div>

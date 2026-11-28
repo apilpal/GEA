@@ -1,17 +1,11 @@
 // Router module for navigation functionality
 
 import { authContext } from '@/ts/components/auth/auth-context';
+import { escapeHtml } from './utils/escape';
 
 /**
  * Interface representing the current state of page navigation.
  */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 interface PageState {
     /** The currently active page identifier. */

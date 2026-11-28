@@ -1,18 +1,12 @@
 // Transport page manager
 import { apiService } from '@/ts/services/api-service';
+import { escapeHtml } from '../utils/escape';
 
 /**
  * Loads available drivers for the transport page and populates the driver selection dropdown.
  * Sets up change event handler for driver selection if not already attached.
  * @returns {Promise<void>} Resolves when drivers are loaded and dropdown populated.
  */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 export async function loadDriversForTransportPage(): Promise<void> {
     try {

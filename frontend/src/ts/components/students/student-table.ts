@@ -1,19 +1,13 @@
 // Custom Element: Student Table
 import { BaseComponent } from '@/ts/components/core/index';
 import { formatRupees } from '@/ts/services/money';
+import { escapeHtml } from '../../utils/escape';
 
 /**
  * Interface representing a student record with all possible fields.
  * Used for displaying and managing student data in table format.
  * Contains comprehensive student information including personal details, contact info, and transportation data.
  */
-
-/** Escape untrusted values before interpolating them into HTML templates. */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '').replace(/[&<>\"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]!);
-}
 
 interface Student {
     /** Transportation route assigned to the student */

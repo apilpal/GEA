@@ -1,5 +1,6 @@
 // Chat Message Component - Individual message display
 import { BaseComponent } from '@/ts/components/core/base-component';
+import { escapeHtml } from '../../utils/escape';
 
 /**
  * Interface for chat message data
@@ -131,7 +132,7 @@ class ChatMessageComponent extends BaseComponent {
     private renderEditMode(): string {
         return `
             <div class="edit-container">
-                <textarea class="edit-input" maxlength="1000">${this.editContent}</textarea>
+                <textarea class="edit-input" maxlength="1000">${escapeHtml(this.editContent)}</textarea>
                 <div class="edit-actions">
                     <button class="btn btn-primary save-edit-btn">Save</button>
                     <button class="btn btn-secondary cancel-edit-btn">Cancel</button>
@@ -164,7 +165,8 @@ class ChatMessageComponent extends BaseComponent {
      * Format message content for display
      */
     private formatMessageContent(content: string): string {
-        return content
+        // Escape first, so message text can never add tags; the links below are the only HTML we add.
+        return escapeHtml(content)
             // Preserve line breaks
             .replace(/\n/g, '<br>')
             // Convert URLs to clickable links

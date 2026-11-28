@@ -4,6 +4,7 @@ import { StudentTable, StudentProfileCard } from './components/students/index';
 import { DriverInfo } from './components/drivers/index';
 import { apiService } from './services/api-service';
 import { formatRupees } from './services/money';
+import { escapeHtml } from './utils/escape';
 
 // Debug: Log the import to confirm it's working
 console.log('DriverInfo imported successfully:', DriverInfo);
@@ -285,13 +286,13 @@ async function loadDriverStudents(driverName: string) {
                 const row = document.createElement('tr');
                 row.innerHTML = `
                     <td>${index + 1}</td>
-                    <td>${student.route || ''}</td>
-                    <td>${student.name || ''}</td>
-                    <td>${student.father_name || ''}</td>
-                    <td>${student.mobile || ''}</td>
-                    <td>${student.class || ''}</td>
-                    <td>${student.address || ''}</td>
-                    <td>₹${student.fees || 0}</td>
+                    <td>${escapeHtml(student.route)}</td>
+                    <td>${escapeHtml(student.name)}</td>
+                    <td>${escapeHtml(student.father_name)}</td>
+                    <td>${escapeHtml(student.mobile)}</td>
+                    <td>${escapeHtml(student.class)}</td>
+                    <td>${escapeHtml(student.address)}</td>
+                    <td>₹${escapeHtml(student.fees || 0)}</td>
                 `;
                 tableBody.appendChild(row);
             });
@@ -493,8 +494,8 @@ function updateReportsSummary(summary: any) {
         summary.drivers.forEach((driver: any) => {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td>${driver.driver_name}</td>
-                <td>${driver.student_count}</td>
+                <td>${escapeHtml(driver.driver_name)}</td>
+                <td>${escapeHtml(driver.student_count)}</td>
                 <td>${formatRupees(driver.revenue)}</td>
             `;
             tbody.appendChild(row);
@@ -518,8 +519,8 @@ function updateDriverStudentStats(stats: any) {
         stats.driver_statistics.forEach((driver: any) => {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td>${driver.driver_name}</td>
-                <td>${driver.student_count}</td>
+                <td>${escapeHtml(driver.driver_name)}</td>
+                <td>${escapeHtml(driver.student_count)}</td>
             `;
             statsTbody.appendChild(row);
         });
@@ -593,7 +594,7 @@ function showToast(message: string, type: 'success' | 'error' | 'info' = 'info')
 
     toast.innerHTML = `
         <icon-${iconMap[type]} size="16"></icon-${iconMap[type]}>
-        <span>${message}</span>
+        <span>${escapeHtml(message)}</span>
         <button class="toast-close" onclick="this.parentElement.remove()">
             <icon-times size="12"></icon-times>
         </button>
@@ -659,12 +660,12 @@ async function loadAllDriversTable() {
             drivers.forEach((driver: any) => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td>${driver.name || 'N/A'}</td>
-                    <td>${driver.route || 'N/A'}</td>
-                    <td>${driver.vehicle_number || 'N/A'}</td>
-                    <td>${driver.contact_number || 'N/A'}</td>
-                    <td><span class="status-${driver.status || 'active'}">${(driver.status || 'active').toUpperCase()}</span></td>
-                    <td>${driver.total_students || 0}</td>
+                    <td>${escapeHtml(driver.name || 'N/A')}</td>
+                    <td>${escapeHtml(driver.route || 'N/A')}</td>
+                    <td>${escapeHtml(driver.vehicle_number || 'N/A')}</td>
+                    <td>${escapeHtml(driver.contact_number || 'N/A')}</td>
+                    <td><span class="status-${escapeHtml(driver.status || 'active')}">${escapeHtml((driver.status || 'active').toUpperCase())}</span></td>
+                    <td>${escapeHtml(driver.total_students || 0)}</td>
                 `;
                 tableBody.appendChild(row);
             });
