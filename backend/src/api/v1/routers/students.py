@@ -38,7 +38,12 @@ from src.core.models import (
 
 # Import services
 from src.services.student_service import StudentService
-from src.utils.auth_utils import require_admin, require_teacher_or_admin
+from src.core.models import User, UserRole
+from src.services.student_scope import student_scope
+from src.utils.auth_utils import check_permissions, require_admin, require_teacher_or_admin
+
+# SEC-2: drivers, students and parents may not read student records (see services/student_scope.py).
+require_student_reader = check_permissions([UserRole.ADMIN, UserRole.TEACHER, UserRole.ACCOUNTANT])
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -49,6 +54,7 @@ router = APIRouter(prefix="/students", tags=["students"])
 async def get_students(
     request: Request,
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_student_reader),
     skip: int = Query(0, ge=0, description="Number of students to skip"),
     limit: int = Query(100, ge=1, le=1000, description="Maximum number of students to return")
 ) -> StudentResponse:
@@ -70,10 +76,11 @@ async def get_students(
     Raises:
         HTTPException: If database query fails or rate limit exceeded
     """
-    return await StudentService.get_students(db, skip, limit)
+    return await StudentService.get_students(db, skip, limit, await student_scope(db, user))
 
 @router.get("/{student_id}", response_model=Student)
-async def get_student_profile(student_id: int, db: AsyncSession = Depends(get_db)) -> Student:
+async def get_student_profile(student_id: int, db: AsyncSession = Depends(get_db),
+                              user: User = Depends(require_student_reader)) -> Student:
     """Retrieve detailed profile information for a specific student.
 
     Fetches complete student information including contact details,
@@ -90,7 +97,7 @@ async def get_student_profile(student_id: int, db: AsyncSession = Depends(get_db
     Raises:
         HTTPException: If student not found (404) or database error occurs
     """
-    return await StudentService.get_student_by_id(db, student_id)
+    return await StudentService.get_student_by_id(db, student_id, await student_scope(db, user))
 
 @router.post("/", response_model=Student, dependencies=[Depends(require_teacher_or_admin)])
 @limiter.limit("30/minute")
@@ -117,7 +124,8 @@ async def create_student(request: Request, student: CreateStudentRequest, db: As
     return await StudentService.create_student(db, student)
 
 @router.put("/{student_id}", response_model=Student, dependencies=[Depends(require_teacher_or_admin)])
-async def update_student(student_id: int, student_update: UpdateStudentRequest, db: AsyncSession = Depends(get_db)) -> Student:
+async def update_student(student_id: int, student_update: UpdateStudentRequest, db: AsyncSession = Depends(get_db),
+                         user: User = Depends(require_teacher_or_admin)) -> Student:
     """Update an existing student record with new information.
 
     Allows partial updates to student information. Only the fields provided
@@ -135,7 +143,7 @@ async def update_student(student_id: int, student_update: UpdateStudentRequest, 
     Raises:
         HTTPException: If student not found (404) or update operation fails
     """
-    return await StudentService.update_student(db, student_id, student_update)
+    return await StudentService.update_student(db, student_id, student_update, await student_scope(db, user))
 
 @router.delete("/{student_id}", dependencies=[Depends(require_admin)])
 async def delete_student(student_id: int, db: AsyncSession = Depends(get_db)) -> dict:
@@ -159,7 +167,8 @@ async def delete_student(student_id: int, db: AsyncSession = Depends(get_db)) ->
     return await StudentService.delete_student(db, student_id)
 
 @router.get("/search/", response_model=StudentResponse)
-async def search_students(q: str = Query(..., description="Search query"), db: AsyncSession = Depends(get_db)) -> StudentResponse:
+async def search_students(q: str = Query(..., description="Search query"), db: AsyncSession = Depends(get_db),
+                          user: User = Depends(require_student_reader)) -> StudentResponse:
     """Search for students across multiple fields.
 
     Performs a comprehensive search across student name, father's name, class,
@@ -179,4 +188,4 @@ async def search_students(q: str = Query(..., description="Search query"), db: A
         Searches across: name, father's name, class, mobile, address, route fields.
         Results are not paginated - returns all matches.
     """
-    return await StudentService.search_students(db, q)
+    return await StudentService.search_students(db, q, await student_scope(db, user))

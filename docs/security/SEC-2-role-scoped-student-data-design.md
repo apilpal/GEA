@@ -1,6 +1,6 @@
 # Role-Scoped Student Data — SEC-2 Design
 
-**Status:** Design decision recorded; implementation still pending
+**Status:** First slice implemented (`services/student_scope.py`, students router): teacher class scope, admin and clerk see all, driver/student/parent denied. Still pending: driver route scope (needs the driver-to-user link, TRN-2), field allowlists per role, scoping of other endpoints (dashboard, reports, chat)
 **Scope:** Backend authorization foundation only
 **Parent:** Epic A — Security (#71)
 **Primary issue:** SEC-2 — Limit student data by role (#82)
