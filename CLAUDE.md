@@ -3,19 +3,26 @@
 Guidance for Claude (and anyone working with Claude) on this repository.
 
 ## What this project is
-A school management PWA for Gurukul Educational Academy (Kaist, Jaswant Nagar, Etawah): students, attendance, exam marks, fees, scorecards, transport. Long-term goal: fees, attendance, exams, staff, parents, SMS/WhatsApp, Hindi/English.
+A school management Progressive Web App for students, attendance, exam marks, fees, scorecards and transport. Long-term goal: fees, attendance, exams, staff, parents, SMS/WhatsApp and Hindi/English support.
 Backend: FastAPI + SQLAlchemy 2 (async) + SQLite + Alembic. Frontend: TypeScript + Vite (no framework) + SCSS. Python 3.13.
 
 **The repo is public on purpose, with fake data only.** Never commit real student data, phone numbers, passwords, tokens or `.env` files. Demo data is clearly fictional (admission numbers start `DEMO-`).
 
 ## Where the plan is
 - **`ROADMAP.md` and the GitHub issues #21 to #41 in apilpal/GEA are the plan and are accurate** (roadmap phases #21 to #26, tasks under them).
-- **The whole `docs/` folder was removed** because it was out of date (it stays in git history). Do not recreate it, and do not trust old copies or `README.md` text about features; the README still describes the old transport app. Fresh docs and a new README are written after Phase 5.
+- The previous documentation set was removed because it was out of date; it remains in git history. Do not restore old copies without checking them. Current security design documentation lives under `docs/security/`, and the active privacy/security plan is `UI-PRIVACY-SECURITY-PLAN.md`. Keep `README.md` accurate as the public project overview.
 - If the code, the tests or the owner disagree with the roadmap text, ask the owner; do not guess.
 - The business rules are summarised in "Rules that must not be broken" below and are enforced by the pure functions in `backend/src/services/` and their tests in `backend/tests_school/`. Read those.
 - Done: Phases 0 to 2 (data rules, schema, demo data, backup/restore, attendance entry, marks entry, fee payments, scorecards).
 - Phase 3 analytics: #35 management and class analytics (`routers/analytics.py`, `services/analytics_rules.py`) and #36 subject comparison and diagnostics (`routers/diagnostics.py`, `services/diagnostic_rules.py`) are built, both shown on the Analytics page, and #37 fee collection analytics (`routers/fee_analytics.py`, `services/fee_analytics_rules.py`, Fee collection page for the admin and the office clerk). Phase 4: #38 mobile polish and #39 print and CSV exports (`routers/exports.py`, `services/csv_rules.py`, `services/export-tools.ts`) are built. Phase 5: #40 operations (daily backup, restore drill, ops log) is built; #41 is the staff pilot, done by people, not code.
 - **Next work is the UI, privacy and security plan in `UI-PRIVACY-SECURITY-PLAN.md`** (epics #71 to #79, sub-issues named SEC-, PRV-, STU-, DSH-, TRN-, RPT-, UX-). Security and privacy issues come before UI redesign. `.github/copilot-instructions.md` holds the rules for those issues. Two manual workflows manage the issues: `create-roadmap-issues.yml` (creates them) and `link-roadmap-issues.yml` (checks and links each one as a sub-issue of its epic).
+
+## Institution identity and public documentation
+- Keep public documentation, screenshots and examples school-neutral. Do not include a real institution name, location, student details or identifying branding.
+- The School Name field in Settings is currently a placeholder; it is not persisted or applied across the application.
+- The print/export header still uses a hard-coded institution name in `frontend/src/ts/services/export-tools.ts`.
+- Do not describe institution identity as configurable until persistence and all relevant consumers, including print/export, are implemented and tested.
+- Planning that feature is separate from documentation-only changes. Do not make database or application-code changes as part of a documentation update.
 
 ## How we work
 - **One issue, one branch, one PR**, named like `phase2-marks-33`, with `Closes #N` in the PR description. Keep PRs small and squash noisy commits before pushing.
