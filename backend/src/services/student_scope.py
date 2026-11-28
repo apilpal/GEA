@@ -55,3 +55,19 @@ async def student_scope(db: AsyncSession, user: User):
         DBClassSection, DBClassSection.id == DBClassSubject.class_section_id
     ).where(DBClassSubject.teacher_id == teacher_id, DBClassSection.academic_year_id.in_(current))
     return or_(DBStudent.class_section_id.in_(own_class), DBStudent.class_section_id.in_(taught))
+
+
+def may_see_fees(user: User) -> bool:
+    """Fee data is for the admin and the Office Clerk only (SEC-3, issue #83)."""
+    return user.role in SEES_ALL
+
+
+def hide_fees(student, user: User):
+    """The student with its fees removed unless the user may see fees."""
+    return student if may_see_fees(user) else student.model_copy(update={"fees": None})
+
+
+def refuse_fee_write(user: User, fees) -> None:
+    """403 when someone who may not handle fees sends a fees value."""
+    if fees is not None and not may_see_fees(user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the office can change fees")

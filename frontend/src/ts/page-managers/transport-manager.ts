@@ -86,7 +86,7 @@ export async function loadDriverStudents(driverName: string): Promise<void> {
                     <td>${escapeHtml(student.mobile || '')}</td>
                     <td>${escapeHtml(student.class || '')}</td>
                     <td>${escapeHtml(student.address || '')}</td>
-                    <td>₹${escapeHtml(student.fees || 0)}</td>
+                    <td>${student.fees == null ? '—' : '₹' + escapeHtml(student.fees)}</td>
                 `;
                 tableBody.appendChild(row);
             });

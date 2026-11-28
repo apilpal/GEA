@@ -39,7 +39,7 @@ from src.core.models import (
 # Import services
 from src.services.student_service import StudentService
 from src.core.models import User, UserRole
-from src.services.student_scope import student_scope
+from src.services.student_scope import hide_fees, refuse_fee_write, student_scope
 from src.utils.auth_utils import check_permissions, require_admin, require_teacher_or_admin
 
 # SEC-2: drivers, students and parents may not read student records (see services/student_scope.py).
@@ -76,7 +76,8 @@ async def get_students(
     Raises:
         HTTPException: If database query fails or rate limit exceeded
     """
-    return await StudentService.get_students(db, skip, limit, await student_scope(db, user))
+    result = await StudentService.get_students(db, skip, limit, await student_scope(db, user))
+    return StudentResponse(students=[hide_fees(s, user) for s in result.students], total_count=result.total_count)
 
 @router.get("/{student_id}", response_model=Student)
 async def get_student_profile(student_id: int, db: AsyncSession = Depends(get_db),
@@ -97,11 +98,12 @@ async def get_student_profile(student_id: int, db: AsyncSession = Depends(get_db
     Raises:
         HTTPException: If student not found (404) or database error occurs
     """
-    return await StudentService.get_student_by_id(db, student_id, await student_scope(db, user))
+    return hide_fees(await StudentService.get_student_by_id(db, student_id, await student_scope(db, user)), user)
 
 @router.post("/", response_model=Student, dependencies=[Depends(require_teacher_or_admin)])
 @limiter.limit("30/minute")
-async def create_student(request: Request, student: CreateStudentRequest, db: AsyncSession = Depends(get_db)) -> Student:
+async def create_student(request: Request, student: CreateStudentRequest, db: AsyncSession = Depends(get_db),
+                         user: User = Depends(require_teacher_or_admin)) -> Student:
     """Create a new student record in the database.
 
     Adds a new student to the system with all required enrollment information.
@@ -121,7 +123,8 @@ async def create_student(request: Request, student: CreateStudentRequest, db: As
         HTTPException: If creation fails due to validation errors,
                        duplicate mobile numbers, or database constraints
     """
-    return await StudentService.create_student(db, student)
+    refuse_fee_write(user, student.fees)
+    return hide_fees(await StudentService.create_student(db, student), user)
 
 @router.put("/{student_id}", response_model=Student, dependencies=[Depends(require_teacher_or_admin)])
 async def update_student(student_id: int, student_update: UpdateStudentRequest, db: AsyncSession = Depends(get_db),
@@ -143,7 +146,9 @@ async def update_student(student_id: int, student_update: UpdateStudentRequest, 
     Raises:
         HTTPException: If student not found (404) or update operation fails
     """
-    return await StudentService.update_student(db, student_id, student_update, await student_scope(db, user))
+    refuse_fee_write(user, student_update.fees)
+    scope = await student_scope(db, user)
+    return hide_fees(await StudentService.update_student(db, student_id, student_update, scope), user)
 
 @router.delete("/{student_id}", dependencies=[Depends(require_admin)])
 async def delete_student(student_id: int, db: AsyncSession = Depends(get_db)) -> dict:
@@ -188,4 +193,5 @@ async def search_students(q: str = Query(..., description="Search query"), db: A
         Searches across: name, father's name, class, mobile, address, route fields.
         Results are not paginated - returns all matches.
     """
-    return await StudentService.search_students(db, q, await student_scope(db, user))
+    result = await StudentService.search_students(db, q, await student_scope(db, user))
+    return StudentResponse(students=[hide_fees(s, user) for s in result.students], total_count=result.total_count)
