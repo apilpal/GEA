@@ -2,7 +2,7 @@
 
 Nov 28, 2026 · @Apil Pal
 
-47 proposed issues in 7 epics, ordered so the security and privacy gaps found in the code come before the redesign. Sizes: S under a day, M one to three days, L about a week (rough guesses). This is a plan for GitHub issues, not legal advice.
+49 proposed issues in 7 epics, ordered so the security and privacy gaps found in the code come before the redesign. Sizes: S under a day, M one to three days, L about a week (rough guesses). This is a plan for GitHub issues, not legal advice.
 
 ## Progress (29 Nov 2026)
 
@@ -109,6 +109,8 @@ Before the staff pilot, finish at least SEC-1, SEC-2 and SEC-3. They can leak re
 | TRN-3 | Driver view: a driver sees only their own route, rider names, stop and guardian phone | Depends on SEC-2. A driver cannot reach any other page of student data | M |
 | TRN-4 | Assign a student to a route from the student or the route screen, showing the fee effect | Changing a rider updates the route count and the fee shown to the clerk | M |
 | TRN-5 | Decide whether to track live location at all. If yes, limit it to child safety, tell guardians in the notice and keep as little as possible | A written decision. No location is collected until it exists | S |
+| TRN-6 | Daily trip list: who rode and who still needs a drop, entered by the driver or the office | A driver records a trip for 20 riders in under a minute and sees only their own route. A student absent from school is left off the afternoon list | L |
+| TRN-7 | One source of truth for routes: route and driver links by id, not by name | Renaming a driver or a route changes nothing about who rides. A report lists every record that could not be matched | M |
 
 ## Epic F: Reports and charts
 
