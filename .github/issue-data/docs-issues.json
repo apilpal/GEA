@@ -1,0 +1,14 @@
+{
+  "epic": {
+    "key": "DOC",
+    "title": "Epic H: Documentation",
+    "body": "## Goal\nKeep the public documentation accurate, school-neutral and useful to contributors and school staff.\n\n## Scope\n- Contributor guidance (`CLAUDE.md`, `CONTRIBUTING.md`, `.github/copilot-instructions.md`).\n- Public overview, changelog and roadmap (`README.md`, `CHANGELOG.md`, `ROADMAP.md`, `UI-PRIVACY-SECURITY-PLAN.md`).\n- Security and deployment notes under `docs/`.\n- Staff guides and recovery procedures, written after the pilot.\n\n## Rules\n- Public documentation stays school-neutral and uses fake data only.\n- Documentation changes do not change application code.\n- Say plainly what was and was not verified."
+  },
+  "issues": [
+    {
+      "key": "DOC-1",
+      "title": "DOC-1: Update CLAUDE.md and docs for SEC-1 to SEC-6",
+      "body": "## Goal\nMake the contributor guidance and public documentation match the code after SEC-1 to SEC-6 and the AI Chat removal.\n\n## Work\n- Record the security epic status in `CLAUDE.md`.\n- Document the strict content security policy rules for contributors (no inline handlers, inline styles or `<style>` blocks) and where component styles now live.\n- Add SEC-1, SEC-5, SEC-6 and the AI Chat removal to `CHANGELOG.md`.\n- Add a progress note to `UI-PRIVACY-SECURITY-PLAN.md`.\n- Add production-mode caveats and known cookie gaps to `docs/PRODUCTION-DEPLOYMENT.md`.\n- Correct the CI statement in `README.md` and link the new documents.\n\n## Done when\n- The documents describe the code as it is on `main`.\n- No document still points to removed files or features.\n- The pull request is merged.\n\n## Pull request\n- #154\n\n## Size\nS"
+    }
+  ]
+}
