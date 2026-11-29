@@ -1,0 +1,161 @@
+name: Audit Testing Epic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  issues: read
+
+jobs:
+  audit-testing-epic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Audit Epic I and TST issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const epicMarker = "<!-- GEA-TESTING:EPIC -->";
+
+            const all = (await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "all", per_page: 100
+            })).filter(item => !item.pull_request);
+
+            const epics = all.filter(issue =>
+              (issue.body || "").includes(epicMarker)
+            );
+
+            if (epics.length !== 1) {
+              core.setFailed(
+                `Expected exactly one Testing Epic; found ${epics.length}.`
+              );
+              return;
+            }
+
+            const epic = epics[0];
+            const keyOf = issue =>
+              (issue.title.match(/\b(TST-\d+)\b/i) || [])[1]?.toUpperCase() || null;
+
+            const tasks = all
+              .filter(issue => keyOf(issue))
+              .sort((a, b) => a.number - b.number);
+
+            const groups = new Map();
+            for (const issue of tasks) {
+              const key = keyOf(issue);
+              if (!groups.has(key)) groups.set(key, []);
+              groups.get(key).push(issue);
+            }
+
+            const duplicateRows = [];
+            for (const [key, matches] of groups) {
+              if (matches.length > 1) {
+                duplicateRows.push([
+                  key,
+                  matches.map(issue => `#${issue.number} (${issue.state})`).join(", "),
+                  "Human review required"
+                ]);
+              }
+            }
+
+            const rows = [];
+            for (const issue of tasks) {
+              let parentText = "not linked as sub-issue";
+
+              try {
+                const response = await github.request(
+                  "GET /repos/{owner}/{repo}/issues/{issue_number}/parent",
+                  { owner, repo, issue_number: issue.number }
+                );
+                const parentNumber = response.data?.number;
+                parentText = parentNumber === epic.number
+                  ? `linked to #${epic.number}`
+                  : `linked to #${parentNumber ?? "unknown"}`;
+              } catch (error) {
+                if (error.status !== 404) {
+                  parentText = `parent check failed (${error.status ?? "unknown"})`;
+                }
+              }
+
+              const duplicate = groups.get(keyOf(issue)).length > 1;
+              const flags = [];
+              if (duplicate) flags.push("duplicate key");
+              if (issue.state === "open") flags.push("still open");
+              if (parentText !== `linked to #${epic.number}`) {
+                flags.push("check epic link");
+              }
+
+              rows.push([
+                keyOf(issue),
+                `#${issue.number} ${issue.title}`,
+                issue.state.toUpperCase(),
+                parentText,
+                flags.length ? flags.join("; ") : "no issue"
+              ]);
+            }
+
+            const expectedKeys = Array.from(
+              { length: 6 }, (_, index) => `TST-${index + 1}`
+            );
+            const foundKeys = new Set(tasks.map(keyOf));
+            const missingKeys = expectedKeys.filter(key => !foundKeys.has(key));
+
+            const openCount = tasks.filter(issue => issue.state === "open").length;
+            const closedCount = tasks.length - openCount;
+
+            core.summary
+              .addHeading(`Epic I — Testing audit (#${epic.number})`)
+              .addRaw(
+                `Epic state: **${epic.state.toUpperCase()}**. ` +
+                "Read-only audit; no issues were changed.\n\n"
+              )
+              .addTable([
+                [
+                  { data: "Metric", header: true },
+                  { data: "Count", header: true }
+                ],
+                ["TST issues found", tasks.length],
+                ["Open TST issues", openCount],
+                ["Closed TST issues", closedCount],
+                ["Duplicate TST keys", duplicateRows.length],
+                ["Missing expected keys", missingKeys.length]
+              ])
+              .addHeading("TST issue status and parent links", 2)
+              .addTable([
+                [
+                  { data: "Key", header: true },
+                  { data: "Issue", header: true },
+                  { data: "State", header: true },
+                  { data: "Parent", header: true },
+                  { data: "Audit note", header: true }
+                ],
+                ...rows
+              ])
+              .addHeading("Missing expected tasks", 2)
+              .addRaw(
+                missingKeys.length
+                  ? `${missingKeys.join(", ")}\n\n`
+                  : "All expected TST-1 through TST-6 keys were found.\n\n"
+              )
+              .addHeading("Duplicate keys requiring human review", 2)
+              .addTable([
+                [
+                  { data: "Key", header: true },
+                  { data: "Matching issues", header: true },
+                  { data: "Recommendation", header: true }
+                ],
+                ...(duplicateRows.length
+                  ? duplicateRows
+                  : [["—", "None found", "No duplicate TST keys"]])
+              ])
+              .addRaw(
+                "\nAn open issue is not automatically proof that work is incomplete. " +
+                "Review acceptance criteria and merged PRs before closing it. " +
+                "This workflow never closes or modifies issues.\n"
+              )
+              .write();
+
+            core.info(
+              `Testing audit complete: ${tasks.length} TST issues; ` +
+              `${openCount} open; ${duplicateRows.length} duplicate keys.`
+            );
