@@ -51,7 +51,9 @@ backend tests are in `backend/tests_school/` (see `CLAUDE.md` for the command).
 
 - [Contributor and technical guidance](CLAUDE.md)
 - [Roadmap](ROADMAP.md) - what is done, what is in progress and what comes next
-- [UI, privacy and security issue plan](UI-PRIVACY-SECURITY-PLAN.md)
+- [UI, privacy and security issue plan](UI-PRIVACY-SECURITY-PLAN.md) - includes a progress note: security issues SEC-1 to SEC-6 are done
+- [Production deployment settings](docs/PRODUCTION-DEPLOYMENT.md)
+- [SEC-2 design: student data by role](docs/security/SEC-2-role-scoped-student-data-design.md)
 - [Changelog](CHANGELOG.md)
 
 Public documentation and examples are school-neutral. Institution identity is not yet a configurable application feature: the Settings field is a placeholder and the print/export header still uses a hard-coded value.
@@ -65,7 +67,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. In short:
 3. Run the tests that apply to your change.
 4. Open a pull request describing what you changed and why.
 
-There are no automatic CI checks at the moment (see the roadmap), so please run tests yourself before opening a pull request.
+Two automatic checks run on pull requests: the production-safety workflow (`.github/workflows/sec-6-production-safety.yml`) and the PR-to-issue link check (`validate-pr-issue-links.yml`). They do not run the full test suites, so please run the tests yourself before opening a pull request.
 
 ## License
 

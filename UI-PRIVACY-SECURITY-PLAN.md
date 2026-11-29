@@ -4,6 +4,10 @@ Nov 28, 2026 · @Apil Pal
 
 47 proposed issues in 7 epics, ordered so the security and privacy gaps found in the code come before the redesign. Sizes: S under a day, M one to three days, L about a week (rough guesses). This is a plan for GitHub issues, not legal advice.
 
+## Progress (29 Nov 2026)
+
+Done and merged: SEC-1 (safe rendering), SEC-2 (student data by role, backend), SEC-3 (fee data for the office only), SEC-4 (token out of browser storage), SEC-5 (strict content security policy) and SEC-6 (production startup checks). The AI Chat page was removed (#152), which settles finding 9 and UX-7 and leaves PRV-9 to cover only what remains. Open: SEC-7, SEC-8, SEC-9 and the Privacy, Students, Dashboard, Transport, Reports and UX epics. The findings below describe the code as it was when this plan was written; findings 1, 2 (backend), 3, 7 and 9 are now fixed.
+
 ## What the code shows today
 
 I read the page code and the API routers on the current branch. These are the gaps the issues below answer.
