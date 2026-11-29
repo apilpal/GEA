@@ -1,0 +1,57 @@
+name: SEC-6 Production Safety
+
+on:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "backend/src/core/config/**"
+      - "backend/src/main.py"
+      - "backend/test_main_endpoints.py"
+      - "backend/tests_school/test_production_config.py"
+      - ".github/workflows/sec-6-production-safety.yml"
+      - "docs/PRODUCTION-DEPLOYMENT.md"
+  push:
+    branches:
+      - main
+
+jobs:
+  frontend-production-safety:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Reject production build with login bypass enabled
+        shell: bash
+        run: |
+          set +e
+          output=$(VITE_ENABLE_LOGIN_BYPASS=true npm run build:prod 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          if [ "$status" -eq 0 ]; then
+            echo "ERROR: Production build accepted login bypass."
+            exit 1
+          fi
+          if ! grep -Fq "VITE_ENABLE_LOGIN_BYPASS must not be enabled in production builds" <<< "$output"; then
+            echo "ERROR: Build failed for an unexpected reason."
+            exit 1
+          fi
+          echo "Production login-bypass guard passed."
+
+      - name: Build production frontend
+        run: npm run build:prod

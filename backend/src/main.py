@@ -144,14 +144,18 @@ def create_app() -> FastAPI:
     async def handle_options_requests(request: Request, call_next):
         """Handle OPTIONS preflight requests directly without going through other middleware."""
         if request.method == "OPTIONS":
-            # Create response with CORS headers immediately
             from fastapi.responses import Response
-            origin = request.headers.get("origin", "http://localhost:5173")
+
+            origin = request.headers.get("origin")
+            if not origin or origin not in config.CORS_ORIGINS:
+                return Response(status_code=403, headers={"Vary": "Origin"})
+
             response = Response(
                 status_code=204,
                 headers={
                     "Access-Control-Allow-Origin": origin,
-                    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
+                    "Vary": "Origin",
+                    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
                     "Access-Control-Allow-Headers": "*," + ",".join([
                         "Content-Type",
                         "Authorization",
