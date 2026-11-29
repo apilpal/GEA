@@ -504,11 +504,14 @@ What would you like to know?`,
             <div class="error-content">
                 <icon-alert-circle size="16"></icon-alert-circle>
                 <span>${escapeHtml(message)}</span>
-                <button class="error-dismiss" onclick="this.parentElement.parentElement.remove()">
+                <button class="error-dismiss" >
                     <icon-x size="14"></icon-x>
                 </button>
             </div>
         `;
+
+        errorElement.querySelector<HTMLButtonElement>('.error-dismiss')
+            ?.addEventListener('click', () => errorElement.remove());
 
         // Add to shadow DOM
         this.shadowRoot?.appendChild(errorElement);

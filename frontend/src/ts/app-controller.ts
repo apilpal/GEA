@@ -212,11 +212,11 @@ function showAuthError(message: string): void {
     const errorDiv = document.getElementById('auth-error');
     if (errorDiv) {
         errorDiv.textContent = message;
-        errorDiv.style.display = 'block';
+        errorDiv.classList.remove('is-hidden');
         
         // Auto-hide after 5 seconds
         setTimeout(() => {
-            errorDiv.style.display = 'none';
+            errorDiv.classList.add('is-hidden');
         }, 5000);
     } else {
         // If no error div exists, show alert for visibility
@@ -298,7 +298,7 @@ function showLoginScreen(): void {
     }
     if (loginPage) loginPage.classList.add('active');
     if (appContainer) appContainer.classList.add('login-active');
-    if (logoutBtn) logoutBtn.style.display = 'none';
+    if (logoutBtn) logoutBtn.classList.add('is-hidden');
 }
 
 /**
@@ -357,7 +357,7 @@ function updateAuthUI(): void {
           mainApp.classList.add('main-app-hidden');
         }
         if (appContainer) appContainer.classList.remove('login-active');
-        if (logoutBtn) logoutBtn.style.display = 'none'; // Keep as is for now
+        if (logoutBtn) logoutBtn.classList.add('is-hidden'); // Keep as is for now
     } else if (isAuthenticated) {
         console.log('[AUTH-DEBUG] AppController: *** SHOWING AUTHENTICATED STATE ***');
         console.log('[AUTH-DEBUG] AppController: User authenticated:', state.user?.username);
@@ -374,11 +374,11 @@ function updateAuthUI(): void {
           mainApp.classList.add('main-app-visible');
         }
         if (appContainer) appContainer.classList.remove('login-active');
-        if (logoutBtn) logoutBtn.style.display = 'block'; // Keep as is for now
+        if (logoutBtn) logoutBtn.classList.remove('is-hidden'); // Keep as is for now
 
         // Clear any login errors
         const errorDiv = document.getElementById('auth-error');
-        if (errorDiv) errorDiv.style.display = 'none'; // Keep as is for now
+        if (errorDiv) errorDiv.classList.add('is-hidden'); // Keep as is for now
 
         // Clear login form if it exists
         const loginComponent = document.querySelector('login-component') as any;
@@ -778,7 +778,31 @@ window.refreshDrivers = async () => {
         throw error;
     }
 };
+
 window.showAddDriverModal = showAddDriverModal;
+
+// Handle main-page actions without inline event handlers.
+document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+    const button = target?.closest<HTMLButtonElement>('[data-action]');
+    if (!button) return;
+
+    switch (button.dataset.action) {
+        case 'logout':
+            (window as any).logout?.();
+            break;
+        case 'add-driver':
+            window.showAddDriverModal();
+            break;
+        case 'refresh-drivers':
+            void window.refreshDrivers();
+            break;
+        case 'generate-reports':
+            void window.generateAllReports();
+            break;
+    }
+});
+
 
 /**
  * Shows the add driver modal. Currently displays a placeholder alert until full modal implementation.

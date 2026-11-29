@@ -336,14 +336,14 @@ class ChatInputComponent extends BaseComponent {
         input.accept = 'image/*,.pdf,.doc,.docx,.txt';
         input.multiple = true;
 
-        input.onchange = (e) => {
+        input.addEventListener('change', (e) => {
             const files = (e.target as HTMLInputElement).files;
             if (files) {
                 Array.from(files).forEach(file => {
                     this.props.onAttachment?.(file);
                 });
             }
-        };
+        });
 
         input.click();
     }

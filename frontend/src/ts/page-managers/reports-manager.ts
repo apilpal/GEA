@@ -172,10 +172,13 @@ function showToast(message: string, type: 'success' | 'error' | 'info' = 'info')
     toast.innerHTML = `
         <icon-${iconMap[type]} size="16"></icon-${iconMap[type]}>
         <span>${escapeHtml(message)}</span>
-        <button class="toast-close" onclick="this.parentElement.remove()">
+        <button class="toast-close" type="button" aria-label="Close notification">
             <icon-times size="12"></icon-times>
         </button>
     `;
+
+    toast.querySelector<HTMLButtonElement>('.toast-close')
+        ?.addEventListener('click', () => toast.remove());
 
     toastContainer.appendChild(toast);
 

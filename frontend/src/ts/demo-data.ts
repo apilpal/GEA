@@ -123,7 +123,7 @@ export function initializeDemoData(): void {
 
     document.addEventListener('click', (event) => {
         const target = event.target as HTMLElement | null;
-        const menuItem = target?.closest<HTMLElement>('.menu-item[data-page]');
+        const menuItem = target?.closest<HTMLElement>('.menu-item[data-page], button[data-page]');
         if (menuItem) {
             const page = menuItem.dataset.page;
             if (page && authContext.getState().isAuthenticated) {
@@ -170,7 +170,7 @@ function setAuthenticationVisibility(authenticated: boolean): void {
     main?.classList.toggle('main-app-hidden', !authenticated);
     main?.classList.toggle('main-app-visible', authenticated);
     app?.classList.toggle('login-active', !authenticated);
-    if (logout) logout.style.display = authenticated ? 'block' : 'none';
+    logout?.classList.toggle('is-hidden', !authenticated);
 }
 
 function showPage(page: string): void {
@@ -211,7 +211,7 @@ function renderDemoData(): void {
         notice.dataset.demoDataNotice = 'true';
         notice.textContent = 'Sample demonstration data — replace it with your school data when ready.';
         notice.setAttribute('role', 'note');
-        notice.style.cssText = 'margin-top: .75rem; padding: .65rem 1rem; border-radius: .5rem; background: #eef2ff; color: #3730a3;';
+        notice.classList.add('demo-data-notice'); 'margin-top: .75rem; padding: .65rem 1rem; border-radius: .5rem; background: #eef2ff; color: #3730a3;';
         welcome.appendChild(notice);
     }
 

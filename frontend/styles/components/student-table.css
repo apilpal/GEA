@@ -1,0 +1,11 @@
+/* SEC-5: Student table styles migrated from inline attributes. */
+.student-table-clear-button {
+    display: none;
+}
+.student-table-clear-button.is-visible {
+    display: block;
+}
+.virtual-table-container {
+    height: 600px;
+    overflow: auto;
+}

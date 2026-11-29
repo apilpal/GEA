@@ -51,35 +51,19 @@ class IconBase extends HTMLElement {
      * @param {string} svgContent - The SVG markup for the specific icon.
      */
     protected renderIcon(svgContent: string): void {
-        const style = `
-            <style>
-                :host {
-                    display: inline-block;
-                    width: ${this.size}px;
-                    height: ${this.size}px;
-                    color: ${this.color};
-                    --icon-transition: all 0.3s ease;
-                    transition: var(--icon-transition);
-                }
-                :host(:hover) {
-                    transform: scale(1.05);
-                }
-                svg {
-                    width: 100%;
-                    height: 100%;
-                    fill: currentColor;
-                    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
-                }
-                .icon-path {
-                    stroke-width: 2;
-                    stroke-linecap: round;
-                    stroke-linejoin: round;
-                }
-            </style>
-        `;
+        const escapeAttribute = (value: string): string =>
+            value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        const configuredSvg = svgContent.replace(
+            '<svg ',
+            `<svg width="${this.size}" height="${this.size}" color="${escapeAttribute(this.color)}" `
+        );
 
         if (this.shadowRoot) {
-            this.shadowRoot.innerHTML = style + svgContent;
+            this.shadowRoot.innerHTML =
+                '<link rel="stylesheet" href="/styles/components/icons.css">' +
+                configuredSvg;
         }
     }
 }

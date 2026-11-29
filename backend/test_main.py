@@ -88,6 +88,23 @@ class TestMainModule:
         assert response.headers.get('X-Content-Type-Options') == 'nosniff'
         assert response.headers.get('X-Frame-Options') == 'DENY'
         assert response.headers.get('X-XSS-Protection') == '1; mode=block'
+        csp = response.headers.get('Content-Security-Policy', '')
+        for directive in (
+            "default-src 'self'",
+            "base-uri 'self'",
+            "object-src 'none'",
+            "frame-ancestors 'none'",
+            "form-action 'self'",
+            "script-src 'self'",
+            "style-src 'self'",
+            "img-src 'self' data: blob:",
+            "connect-src 'self' ws: wss:",
+            "worker-src 'self' blob:",
+            "manifest-src 'self'",
+        ):
+            assert directive in csp
+        assert "'unsafe-inline'" not in csp
+        assert "'unsafe-eval'" not in csp
 
     def test_lifespan_events(self):
         """Test application lifespan event handling."""
