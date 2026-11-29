@@ -117,6 +117,7 @@ class Config:
         """Initialize and validate configuration."""
         self._validate_required_settings()
         self._parse_cors_origins()
+        self._validate_production_settings()
         self._configure_logging()
 
     def _validate_required_settings(self):
@@ -139,14 +140,77 @@ class Config:
     def _parse_cors_origins(self):
         """Parse CORS origins from string to list."""
         import ast
+
         try:
-            self.CORS_ORIGINS = ast.literal_eval(self.CORS_ORIGINS_STR)
-            if not isinstance(self.CORS_ORIGINS, list):
-                raise ValueError("CORS_ORIGINS must be a list")
-        except (ValueError, SyntaxError):
-            # Fallback to development defaults
-            self.CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+            origins = ast.literal_eval(self.CORS_ORIGINS_STR)
+        except (ValueError, SyntaxError) as exc:
+            if self.is_production:
+                raise ValueError("Invalid CORS_ORIGINS in production") from exc
+            origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
             logging.warning("Invalid CORS_ORIGINS format, using development defaults")
+
+        if not isinstance(origins, list) or not all(
+            isinstance(origin, str) for origin in origins
+        ):
+            raise ValueError("CORS_ORIGINS must be a list of strings")
+
+        self.CORS_ORIGINS = origins
+
+    def _validate_production_settings(self):
+        """Reject unsafe authentication and CORS settings in production."""
+        if not self.is_production:
+            return
+
+        if self.LOGIN_BYPASS_ENABLED:
+            raise ValueError("LOGIN_BYPASS_ENABLED must be false in production")
+
+        if not self.CORS_ORIGINS:
+            raise ValueError("CORS_ORIGINS must contain explicit HTTPS origins in production")
+
+        from urllib.parse import urlsplit
+        from ipaddress import ip_address
+
+        validated_origins = []
+        for origin in self.CORS_ORIGINS:
+            if not origin or origin != origin.strip() or "*" in origin or origin.lower() == "null":
+                raise ValueError("CORS_ORIGINS contains an invalid or wildcard origin")
+
+            try:
+                parsed = urlsplit(origin)
+                hostname = parsed.hostname
+                parsed.port  # Validate the port, if supplied.
+                try:
+                    is_loopback = bool(
+                        hostname and not ip_address(hostname).is_global
+                    )
+                except ValueError:
+                    is_loopback = False
+            except ValueError:
+                is_loopback = False
+                hostname = None
+                parsed = None
+
+            if (
+                parsed is None
+                or parsed.scheme != "https"
+                or not parsed.netloc
+                or not hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.path not in ("", "/")
+                or parsed.query
+                or parsed.fragment
+                or hostname.lower() == "localhost"
+                or hostname.lower().endswith(".localhost")
+                or is_loopback
+            ):
+                raise ValueError(
+                    f"Production CORS origin must be an explicit public HTTPS origin: {origin!r}"
+                )
+
+            validated_origins.append(f"https://{parsed.netloc}")
+
+        self.CORS_ORIGINS = validated_origins
 
     def _configure_logging(self):
         """Configure logging based on environment."""

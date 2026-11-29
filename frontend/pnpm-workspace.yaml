@@ -1,5 +1,7 @@
+packages: []
+
 allowBuilds:
-  '@parcel/watcher': set this to true or false
-  canvas: set this to true or false
-  esbuild: set this to true or false
-  puppeteer: set this to true or false
+  esbuild: true
+  '@parcel/watcher': false
+  canvas: false
+  puppeteer: false

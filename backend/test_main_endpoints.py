@@ -57,6 +57,17 @@ class TestMainEndpoints:
         if "access-control-allow-origin" in response.headers:
             assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
+    def test_cors_rejects_untrusted_origin(self, client):
+        """Reject preflight requests from untrusted origins."""
+        response = client.options("/api/health", headers={
+            "Origin": "https://attacker.example",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "Content-Type",
+        })
+
+        assert response.status_code == 403
+        assert "access-control-allow-origin" not in response.headers
+
     def test_rate_limiting_health_check(self, client):
         """Test rate limiting on health check endpoint."""
         # Make multiple rapid requests to health check
