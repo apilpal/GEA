@@ -276,28 +276,6 @@ export const STRINGS = {
         duration: 'Duración',
         timezone: 'Zona Horaria',
     },
-
-    // Chat/AI
-    chat: {
-        // Interface
-        aiAssistant: 'Asistente de IA',
-        typeMessage: 'Escribe tu mensaje...',
-        send: 'Enviar',
-        clear: 'Limpiar Chat',
-        chatHistory: 'Historial de Chat',
-
-        // Messages
-        thinking: 'La IA está pensando...',
-        errorMessage: 'Lo siento, encontré un error. Por favor intenta de nuevo.',
-        noResponse: 'No entendí eso. ¿Puedes reformular?',
-        welcomeMessage: '¡Hola! Soy tu asistente de IA. ¿Cómo puedo ayudarte hoy?',
-
-        // Features
-        askQuestion: 'Haz una pregunta',
-        getHelp: 'Obtener ayuda',
-        analyzeData: 'Analizar datos',
-        generateReport: 'Generar reporte',
-    }
 } as const;
 
 /**

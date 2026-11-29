@@ -209,21 +209,6 @@ export declare const STRINGS: {
         readonly duration: "Duración";
         readonly timezone: "Zona Horaria";
     };
-    readonly chat: {
-        readonly aiAssistant: "Asistente de IA";
-        readonly typeMessage: "Escribe tu mensaje...";
-        readonly send: "Enviar";
-        readonly clear: "Limpiar Chat";
-        readonly chatHistory: "Historial de Chat";
-        readonly thinking: "La IA está pensando...";
-        readonly errorMessage: "Lo siento, encontré un error. Por favor intenta de nuevo.";
-        readonly noResponse: "No entendí eso. ¿Puedes reformular?";
-        readonly welcomeMessage: "¡Hola! Soy tu asistente de IA. ¿Cómo puedo ayudarte hoy?";
-        readonly askQuestion: "Haz una pregunta";
-        readonly getHelp: "Obtener ayuda";
-        readonly analyzeData: "Analizar datos";
-        readonly generateReport: "Generar reporte";
-    };
 };
 export type SpanishStringKey = keyof typeof STRINGS;
 export default STRINGS;
