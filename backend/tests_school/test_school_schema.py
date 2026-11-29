@@ -77,7 +77,6 @@ def old_db(tmp_path):
 def test_fresh_database_has_all_tables(fresh_db):
     tables = set(sa.inspect(sa.create_engine(f"sqlite:///{fresh_db}")).get_table_names())
     assert NEW_TABLES <= tables
-    assert {"students", "drivers", "users", "chat_messages"} <= tables
 
 
 def test_students_has_school_columns(fresh_db):
@@ -207,7 +206,7 @@ def test_invoice_and_payment_rules(fresh_db):
 
 def test_models_match_migrations(fresh_db):
     """Every table and column in the SQLAlchemy models exists after migrating (catches drift)."""
-    from src.core.models import Base, chat_models  # noqa: F401
+    from src.core.models import Base
 
     inspector = sa.inspect(sa.create_engine(f"sqlite:///{fresh_db}"))
     for name, table in Base.metadata.tables.items():

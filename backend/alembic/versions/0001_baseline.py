@@ -66,13 +66,6 @@ def upgrade() -> None:
             sa.Column("updated_at", sa.DateTime, nullable=False),
         )
 
-    # Chat tables are unchanged by the school work; create any that are missing
-    # from their model definitions.
-    from src.core.models import Base, chat_models  # noqa: F401
-
-    bind = op.get_bind()
-    for name in ("chat_conversations", "chat_messages", "chat_contexts", "chat_sessions"):
-        Base.metadata.tables[name].create(bind, checkfirst=True)
 
 
 def downgrade() -> None:

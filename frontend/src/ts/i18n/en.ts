@@ -266,36 +266,6 @@ export const STRINGS = {
         completed: 'Completed',
         failed: 'Failed',
     },
-
-    // Chat/AI
-    chat: {
-        // Interface
-        aiAssistant: 'AI Assistant',
-        typeMessage: 'Type your message...',
-        send: 'Send',
-        clear: 'Clear Chat',
-        chatHistory: 'Chat History',
-
-        // Messages
-        thinking: 'AI is thinking...',
-        errorMessage: 'Sorry, I encountered an error. Please try again.',
-        noResponse: 'I didn\'t understand that. Can you rephrase?',
-        welcomeMessage: 'Hello! I\'m your AI assistant. How can I help you today?',
-
-        // Features
-        askQuestion: 'Ask a question',
-        getHelp: 'Get help',
-        analyzeData: 'Analyze data',
-        generateReport: 'Generate report',
-
-        // Settings
-        chatSettings: 'Chat Settings',
-        language: 'Language',
-        responseStyle: 'Response Style',
-        concise: 'Concise',
-        detailed: 'Detailed',
-    },
-
     // Errors
     errors: {
         // Generic

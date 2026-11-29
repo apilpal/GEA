@@ -99,13 +99,7 @@ class Config:
     # Guest User Configuration
     GUEST_EMAIL_DOMAIN: str = os.getenv("GUEST_EMAIL_DOMAIN", "guest.local")
 
-    # Ollama AI Configuration
-    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama2")
 
-    # MCP Server Configuration
-    MCP_SERVER_URL: str = os.getenv("MCP_SERVER_URL", "http://localhost:3001")
-    MCP_ENABLED: bool = os.getenv("MCP_ENABLED", "true").lower() == "true"
 
     # Login Bypass Configuration
     LOGIN_BYPASS_ENABLED: bool = os.getenv("LOGIN_BYPASS_ENABLED", "false").lower() == "true"
@@ -207,10 +201,6 @@ config = Config()
 
 # Make class attributes available on instance for backward compatibility
 config.ENVIRONMENT = Config.ENVIRONMENT
-config.OLLAMA_BASE_URL = Config.OLLAMA_BASE_URL
-config.OLLAMA_MODEL = Config.OLLAMA_MODEL
-config.MCP_ENABLED = Config.MCP_ENABLED
-config.MCP_SERVER_URL = Config.MCP_SERVER_URL
 
 # Export commonly used settings for backward compatibility
 DATABASE_URL = config.DATABASE_URL

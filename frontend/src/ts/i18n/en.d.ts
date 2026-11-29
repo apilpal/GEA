@@ -202,26 +202,6 @@ export declare const STRINGS: {
         readonly completed: "Completed";
         readonly failed: "Failed";
     };
-    readonly chat: {
-        readonly aiAssistant: "AI Assistant";
-        readonly typeMessage: "Type your message...";
-        readonly send: "Send";
-        readonly clear: "Clear Chat";
-        readonly chatHistory: "Chat History";
-        readonly thinking: "AI is thinking...";
-        readonly errorMessage: "Sorry, I encountered an error. Please try again.";
-        readonly noResponse: "I didn't understand that. Can you rephrase?";
-        readonly welcomeMessage: "Hello! I'm your AI assistant. How can I help you today?";
-        readonly askQuestion: "Ask a question";
-        readonly getHelp: "Get help";
-        readonly analyzeData: "Analyze data";
-        readonly generateReport: "Generate report";
-        readonly chatSettings: "Chat Settings";
-        readonly language: "Language";
-        readonly responseStyle: "Response Style";
-        readonly concise: "Concise";
-        readonly detailed: "Detailed";
-    };
     readonly errors: {
         readonly somethingWentWrong: "Something went wrong";
         readonly tryAgain: "Please try again";

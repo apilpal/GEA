@@ -60,7 +60,6 @@ const navigationConfig: NavigationConfig = {
     },
     reports: { title: 'Reports' },
     settings: { title: 'Settings' },
-    chat: { title: 'AI Chat' }
 };
 
 /**
@@ -74,7 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Lazy load other features
     requestIdleCallback(() => {
         initializeTransportPage();
-        initializeChat();
         updateDashboardStats();
     });
 });
@@ -350,134 +348,6 @@ function initializeTransportPage() {
 }
 
 // Chat functionality
-function initializeChat() {
-    const chatInput = document.getElementById('chat-input') as HTMLInputElement;
-    const sendBtn = document.getElementById('send-btn') as HTMLButtonElement;
-    const chatMessages = document.getElementById('chat-messages') as HTMLElement;
-
-    if (!chatInput || !sendBtn || !chatMessages) return;
-
-    // Send message on button click
-    sendBtn.addEventListener('click', () => sendChatMessage());
-
-    // Send message on Enter key press
-    chatInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            sendChatMessage();
-        }
-    });
-}
-
-async function sendChatMessage() {
-    const chatInput = document.getElementById('chat-input') as HTMLInputElement;
-    const chatMessages = document.getElementById('chat-messages') as HTMLElement;
-
-    if (!chatInput || !chatMessages) return;
-
-    const message = chatInput.value.trim();
-    if (!message) return;
-
-    // Clear input
-    chatInput.value = '';
-
-    // Add user message to chat
-    const userMessage = createChatMessage(message, 'user');
-    chatMessages.appendChild(userMessage);
-
-    // Scroll to bottom
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-
-    try {
-        // Send to API
-        const response = await apiService.post('/chat', { message });
-
-        // Add bot response
-        const botMessage = createChatMessage((response.data as any)?.response || 'Sorry, I encountered an error.', 'bot');
-        chatMessages.appendChild(botMessage);
-
-        // Scroll to bottom
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    } catch (error) {
-        console.error('Chat error:', error);
-        const errorMessage = createChatMessage('Sorry, I encountered an error. Please try again.', 'bot');
-        chatMessages.appendChild(errorMessage);
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-}
-
-function createChatMessage(content: string, type: 'user' | 'bot') {
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `chat-message ${type}-message`;
-
-    const avatarDiv = document.createElement('div');
-    avatarDiv.className = 'message-avatar';
-
-    const icon = document.createElement('icon-robot');
-    icon.setAttribute('size', '20');
-    avatarDiv.appendChild(icon);
-
-    const contentDiv = document.createElement('div');
-    contentDiv.className = 'message-content';
-
-    const p = document.createElement('p');
-    p.textContent = content;
-
-    const time = document.createElement('small');
-    time.className = 'message-time';
-    time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    contentDiv.appendChild(p);
-    contentDiv.appendChild(time);
-
-    messageDiv.appendChild(avatarDiv);
-    messageDiv.appendChild(contentDiv);
-
-    return messageDiv;
-}
-
-// Reports functionality with improved error handling
-async function generateAllReports() {
-    try {
-        showToast('Generating reports...', 'info');
-
-        // Fetch all reports concurrently for better performance
-        const [summaryResponse, statsResponse, revenueResponse] = await Promise.allSettled([
-            apiService.get('/reports/summary'),
-            apiService.get('/reports/driver-student-stats'),
-            apiService.get('/reports/revenue-analysis')
-        ]);
-
-        // Handle summary report
-        if (summaryResponse.status === 'fulfilled' && summaryResponse.value.data) {
-            updateReportsSummary(summaryResponse.value.data);
-        } else {
-            console.warn('Failed to fetch summary report:', summaryResponse);
-        }
-
-        // Handle driver-student statistics
-        if (statsResponse.status === 'fulfilled' && statsResponse.value.data) {
-            updateDriverStudentStats(statsResponse.value.data);
-        } else {
-            console.warn('Failed to fetch driver stats:', statsResponse);
-        }
-
-        // Handle revenue analysis
-        if (revenueResponse.status === 'fulfilled' && revenueResponse.value.data) {
-            updateRevenueAnalysis(revenueResponse.value.data);
-        } else {
-            console.warn('Failed to fetch revenue analysis:', revenueResponse);
-        }
-
-        // Update dashboard stats
-        await updateDashboardStats();
-
-        showToast('Reports updated successfully', 'success');
-    } catch (error) {
-        console.error('Failed to generate reports:', error);
-        showToast('Failed to update reports', 'error');
-    }
-}
-
 function updateReportsSummary(summary: any) {
     const totalStudentsEl = document.getElementById('report-total-students');
     const totalDriversEl = document.getElementById('report-total-drivers');

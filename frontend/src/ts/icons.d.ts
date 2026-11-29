@@ -15,9 +15,6 @@ declare class IconBase extends HTMLElement {
 declare class SchoolIcon extends IconBase {
     render(): void;
 }
-declare class RobotIcon extends IconBase {
-    render(): void;
-}
 declare class BusIcon extends IconBase {
     render(): void;
 }
@@ -58,9 +55,6 @@ declare class FileAltIcon extends IconBase {
     render(): void;
 }
 declare class TimesIcon extends IconBase {
-    render(): void;
-}
-declare class PaperPlaneIcon extends IconBase {
     render(): void;
 }
 declare class RouteIcon extends IconBase {

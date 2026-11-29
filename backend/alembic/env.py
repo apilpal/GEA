@@ -25,7 +25,6 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 from src.core.models import Base  # noqa: E402  (also registers the school tables)
-from src.core.models import chat_models  # noqa: E402,F401  (registers the chat tables)
 
 target_metadata = Base.metadata
 

@@ -123,10 +123,6 @@ const navigationConfig: NavigationConfig = {
         title: 'Settings',
         requiresAuth: true
     },
-    chat: {
-        title: 'AI Chat',
-        requiresAuth: true
-    },
     login: {
         title: 'Login',
         requiresAuth: false,

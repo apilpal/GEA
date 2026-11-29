@@ -80,19 +80,6 @@ class SchoolIcon extends IconBase {
     }
 }
 
-// Robot Icon
-class RobotIcon extends IconBase {
-    render(): void {
-        const svg = `
-            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2M21 9V7L19 6.6C18.8 5.6 18.2 4.7 17.4 4.2L18 2.5L16.5 1L14.8 1.6C14.3 0.8 13.4 0.2 12.4 0L12 2L12.6 4C11.6 4.2 10.7 4.8 10.2 5.6L8.5 5L7 6.5L7.6 8.2C6.8 8.7 6.2 9.6 6 10.6L4 11V13L6 13.4C6.2 14.4 6.8 15.3 7.6 15.8L7 17.5L8.5 19L10.2 18.4C10.7 19.2 11.6 19.8 12.6 20L13 22L15 22L15.4 20C16.4 19.8 17.3 19.2 17.8 18.4L19.5 19L21 17.5L20.4 15.8C21.2 15.3 21.8 14.4 22 13.4L24 13V11L22 10.6C21.8 9.6 21.2 8.7 20.4 7.4L21 5.5L19.5 4L17.8 4.6C17.3 3.8 16.4 3.2 15.4 3L15 1L13 1L12.6 3C11.6 3.2 10.7 3.8 10.2 4.6L8.5 4L7 5.5L7.6 7.2C6.8 7.7 6.2 8.6 6 9.6L4 10V12L6 12.4C6.2 13.4 6.8 14.3 7.6 14.8L7 16.5L8.5 17L10.2 16.4C10.7 17.2 11.6 17.8 12.6 18L13 20L15 20L15.4 18C16.4 17.8 17.3 17.2 17.8 16.4L19.5 17L21 15.5L20.4 13.8C21.2 13.3 21.8 12.4 22 11.4L24 11V9H21Z"/>
-            </svg>
-        `;
-        this.renderIcon(svg);
-    }
-}
-
-// Bus Icon
 class BusIcon extends IconBase {
     render(): void {
         const svg = `
@@ -260,19 +247,6 @@ class TimesIcon extends IconBase {
     }
 }
 
-// Paper Plane Icon
-class PaperPlaneIcon extends IconBase {
-    render(): void {
-        const svg = `
-            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/>
-            </svg>
-        `;
-        this.renderIcon(svg);
-    }
-}
-
-// Route Icon
 class RouteIcon extends IconBase {
     render(): void {
         const svg = `
@@ -382,7 +356,6 @@ class TrashIcon extends IconBase {
 
 // Register custom icon components
 customElements.define('icon-school', SchoolIcon);
-customElements.define('icon-robot', RobotIcon);
 customElements.define('icon-bus', BusIcon);
 customElements.define('icon-users', UsersIcon);
 customElements.define('icon-chart-bar', ChartBarIcon);
@@ -397,7 +370,6 @@ customElements.define('icon-plus', PlusIcon);
 customElements.define('icon-user-plus', UserPlusIcon);
 customElements.define('icon-file-alt', FileAltIcon);
 customElements.define('icon-times', TimesIcon);
-customElements.define('icon-paper-plane', PaperPlaneIcon);
 customElements.define('icon-route', RouteIcon);
 customElements.define('icon-spinner', SpinnerIcon);
 customElements.define('icon-dollar-sign', DollarSignIcon);

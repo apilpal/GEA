@@ -29,7 +29,7 @@ from src.core.models import HealthResponse
 
 # Import routers
 from src.core.ops_middleware import ops_middleware
-from src.api.v1.routers import students, drivers, reports, charts, auth, csv_sync, dashboard, chat, attendance, marks, fees, scorecards, analytics, diagnostics, fee_analytics, exports, ops
+from src.api.v1.routers import students, drivers, reports, charts, auth, csv_sync, dashboard, attendance, marks, fees, scorecards, analytics, diagnostics, fee_analytics, exports, ops
 
 # Import utilities
 from src.utils import auth_utils
@@ -220,7 +220,6 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix="/api", tags=["auth"])
     app.include_router(csv_sync.router, prefix="/api", tags=["csv-sync"], dependencies=[Depends(require_admin)])
     app.include_router(dashboard.router, prefix="/api", tags=["dashboard"], dependencies=[Depends(require_finance)])
-    app.include_router(chat.router, prefix="/api", tags=["chat"], dependencies=[Depends(require_staff)])
     app.include_router(attendance.router, prefix="/api", tags=["attendance"])
     app.include_router(marks.router, prefix="/api", tags=["marks"])
     app.include_router(fees.router, prefix="/api", tags=["fees"])

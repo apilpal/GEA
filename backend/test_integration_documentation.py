@@ -360,28 +360,6 @@ Testing with external service mocks:
 
 ```python
 @pytest.mark.asyncio
-async def test_ai_service_integration(self, async_client, test_db):
-    \"\"\"Test AI service integration with mocking.\"\"\"
-    headers = await self.get_admin_headers(async_client)
-
-    # Mock AI service response
-    with patch('services.ai_chat_service.AIService.generate_response') as mock_ai:
-        mock_ai.return_value = "This is a mocked AI response for testing"
-
-        chat_data = {
-            "message": "Test message",
-            "context": "test_context"
-        }
-
-        response = await async_client.post("/api/chat",
-                                         json=chat_data,
-                                         headers=headers)
-        assert response.status_code == 200
-
-        response_data = response.json()
-        assert response_data["response"] == "This is a mocked AI response for testing"
-
-@pytest.mark.asyncio
 async def test_csv_sync_integration(self, async_client, test_db):
     \"\"\"Test CSV sync with file mocking.\"\"\"
     headers = await self.get_admin_headers(async_client)

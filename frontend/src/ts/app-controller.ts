@@ -150,7 +150,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Lazy load other features
         requestIdleCallback(() => {
             initializeTransportPage();
-            initializeChat();
             updateDashboardStats();
         });
     }).catch((error) => {
@@ -629,118 +628,6 @@ function initializeTransportPage() {
             // Page manager will handle loading
         }
     }
-}
-
-/**
- * Initializes chat functionality by setting up event listeners for sending messages.
- * Binds send button clicks and Enter key presses to the sendChatMessage function.
- */
-function initializeChat() {
-    const chatInput = document.getElementById('chat-input') as HTMLInputElement;
-    const sendBtn = document.getElementById('send-btn') as HTMLButtonElement;
-    const chatMessages = document.getElementById('chat-messages') as HTMLElement;
-
-    if (!chatInput || !sendBtn || !chatMessages) return;
-
-    // Send message on button click
-    sendBtn.addEventListener('click', () => sendChatMessage());
-
-    // Send message on Enter key press
-    chatInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            sendChatMessage();
-        }
-    });
-}
-
-/**
- * Sends a chat message to the server and displays the user message and bot response.
- * Handles input validation, UI updates, API communication, and error cases.
- * @returns {Promise<void>} A promise that resolves when the message is sent and response is handled.
- */
-async function sendChatMessage() {
-    const chatInput = document.getElementById('chat-input') as HTMLInputElement;
-    const chatMessages = document.getElementById('chat-messages') as HTMLElement;
-
-    if (!chatInput || !chatMessages) return;
-
-    const message = chatInput.value.trim();
-    if (!message) return;
-
-    // Clear input
-    chatInput.value = '';
-
-    // Add user message to chat
-    const userMessage = createChatMessage(message, 'user');
-    chatMessages.appendChild(userMessage);
-
-    // Scroll to bottom
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-
-    try {
-        // Send to API
-        const response = await fetch('/api/chat', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ message }),
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        // Add bot response
-        const botMessage = createChatMessage(data.response || 'Sorry, I encountered an error.', 'bot');
-        chatMessages.appendChild(botMessage);
-
-        // Scroll to bottom
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    } catch (error) {
-        console.error('Chat error:', error);
-        const errorMessage = createChatMessage('Sorry, I encountered an error. Please try again.', 'bot');
-        chatMessages.appendChild(errorMessage);
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-}
-
-/**
- * Creates a formatted chat message element with avatar, content, and timestamp.
- * @param {string} content - The text content of the message.
- * @param {'user' | 'bot'} type - The sender type, either 'user' or 'bot'.
- * @returns {HTMLElement} The constructed message element ready to be appended to the chat.
- */
-function createChatMessage(content: string, type: 'user' | 'bot') {
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `chat-message ${type}-message`;
-
-    const avatarDiv = document.createElement('div');
-    avatarDiv.className = 'message-avatar';
-
-    const icon = document.createElement('icon-robot');
-    icon.setAttribute('size', '20');
-    avatarDiv.appendChild(icon);
-
-    const contentDiv = document.createElement('div');
-    contentDiv.className = 'message-content';
-
-    const p = document.createElement('p');
-    p.textContent = content;
-
-    const time = document.createElement('small');
-    time.className = 'message-time';
-    time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    contentDiv.appendChild(p);
-    contentDiv.appendChild(time);
-
-    messageDiv.appendChild(avatarDiv);
-    messageDiv.appendChild(contentDiv);
-
-    return messageDiv;
 }
 
 // Global functions exposure with better type safety

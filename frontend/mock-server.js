@@ -259,32 +259,6 @@ app.get('/api/reports/revenue-analysis', (req, res) => {
     });
 });
 
-// Chat endpoint
-app.post('/api/chat', (req, res) => {
-    const { message } = req.body;
-
-    if (!message) {
-        return res.status(400).json({ error: "Message is required" });
-    }
-
-    // Simple mock response
-    const responses = [
-        "I understand you're asking about student transportation. How can I help you today?",
-        "That's an interesting question about our school transport system. Let me provide you with some information.",
-        "I can help you with information about drivers, students, routes, and reports. What would you like to know?",
-        "Our transportation system is designed to be efficient and reliable. Is there something specific you'd like to discuss?"
-    ];
-
-    const mockResponse = responses[Math.floor(Math.random() * responses.length)];
-
-    setTimeout(() => {
-        res.json({
-            response: mockResponse,
-            timestamp: new Date().toISOString()
-        });
-    }, 500); // Simulate processing time
-});
-
 // Error handling middleware
 app.use((err, req, res, next) => {
     console.error('Error:', err);
