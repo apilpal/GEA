@@ -1,0 +1,39 @@
+{
+  "epic": {
+    "key": "EPIC",
+    "title": "Epic I: Testing",
+    "body": "## Goal\nEstablish a reliable, maintainable and comprehensive automated testing system for GEA.\n\n## Scope\n- Pytest configuration, async fixtures and deterministic test isolation.\n- SQLite and PostgreSQL compatibility testing.\n- API router, authentication and authorization test coverage.\n- Service, scheduler and integration test coverage.\n- CSV import, validation and synchronization test coverage.\n- CI execution, coverage measurement and test reporting.\n\n## Standards\n- Tests must be deterministic and independent of execution order.\n- Tests must not depend on a developer's local services or production data.\n- Database tests must use isolated test databases and clean up reliably.\n- Async tests and fixtures must use supported pytest-asyncio patterns.\n- Tests must verify observable behavior, not implementation details unnecessarily.\n- CI must report failures clearly; skipped tests and warnings must not conceal failures.\n- Production-code fixes discovered during testing must be tracked separately from this epic.\n\n## Done when\n- All child testing tasks meet their acceptance criteria.\n- The documented test command and CI workflow agree.\n- Test results and coverage reporting are reproducible.\n- Known exclusions and environmental requirements are documented."
+  },
+  "issues": [
+    {
+      "key": "TST-1",
+      "title": "TST-1: Stabilize pytest async fixtures and test isolation",
+      "body": "## Goal\nMake the pytest suite deterministic and reliable, particularly for asynchronous tests.\n\n## Work\n- Standardize async fixture declarations and event-loop scope.\n- Remove fixture dependencies on test execution order.\n- Isolate database state between tests and test modules.\n- Ensure dependency overrides, clients and sessions are cleaned up.\n- Remove collection-time side effects from diagnostic scripts.\n\n## Done when\n- Async fixtures use supported pytest-asyncio patterns.\n- Tests pass individually and in the full suite without relying on execution order.\n- Test database state and application overrides are cleaned up reliably.\n- Diagnostic scripts are not accidentally collected as automated tests.\n\n## Size\nM"
+    },
+    {
+      "key": "TST-2",
+      "title": "TST-2: Establish SQLite and PostgreSQL compatibility tests",
+      "body": "## Goal\nVerify database behavior consistently across the supported SQLite and PostgreSQL environments.\n\n## Work\n- Define the supported database test matrix and environment requirements.\n- Repair and standardize dual-database test fixtures.\n- Cover schema creation, transactions, constraints and common query behavior.\n- Ensure PostgreSQL-only tests skip clearly when the required service is unavailable.\n- Keep SQLite tests isolated and reproducible.\n\n## Done when\n- SQLite compatibility tests run without external services.\n- PostgreSQL tests run against an explicitly configured test database.\n- Missing database configuration produces a clear skip or actionable failure.\n- Database tests never access production data.\n\n## Size\nM"
+    },
+    {
+      "key": "TST-3",
+      "title": "TST-3: Complete API router and authentication test coverage",
+      "body": "## Goal\nProvide reliable automated coverage for API endpoints and security-sensitive request behavior.\n\n## Work\n- Review router coverage for authentication, drivers, students, charts and reports.\n- Verify authentication, authorization, validation and error responses.\n- Test role-based access and token lifecycle behavior.\n- Verify removed endpoints remain unavailable where applicable.\n- Standardize API client fixtures, dependency overrides and test data.\n\n## Done when\n- Critical success and failure paths have automated tests.\n- Tests verify status codes and response contracts.\n- Authentication and authorization tests use isolated state.\n- Removed or deprecated routes have explicit regression coverage where required.\n\n## Size\nL"
+    },
+    {
+      "key": "TST-4",
+      "title": "TST-4: Improve service, scheduler and integration tests",
+      "body": "## Goal\nImprove confidence in business services, background scheduling and cross-component behavior.\n\n## Work\n- Review service-layer unit and integration test coverage.\n- Standardize mocks and database fixtures.\n- Test scheduler behavior without relying on uncontrolled wall-clock timing.\n- Cover integration boundaries and failure handling.\n- Reduce flaky tests and unnecessary external dependencies.\n\n## Done when\n- Critical service behavior and failure paths are covered.\n- Scheduler tests are deterministic and isolated.\n- Integration tests document required services and configuration.\n- Mocks reflect the actual interfaces and async behavior being tested.\n\n## Size\nL"
+    },
+    {
+      "key": "TST-5",
+      "title": "TST-5: Strengthen CSV import, validation and synchronization tests",
+      "body": "## Goal\nEstablish dependable regression coverage for driver CSV processing and database synchronization.\n\n## Work\n- Cover valid, invalid, incomplete and malformed CSV input.\n- Verify field normalization and validation behavior.\n- Test database success, rollback and partial-failure behavior.\n- Cover encoding, larger files and memory-sensitive paths where practical.\n- Ensure asynchronous database mocks and fixtures match production interfaces.\n\n## Done when\n- CSV parsing and validation edge cases have automated coverage.\n- Database writes and rollback behavior are verified.\n- Encoding and larger-file tests are reproducible.\n- Tests do not require production data or external services.\n\n## Size\nM"
+    },
+    {
+      "key": "TST-6",
+      "title": "TST-6: Establish reliable full-suite CI, coverage and test reporting",
+      "body": "## Goal\nMake automated test results reproducible and visible in local development and CI.\n\n## Work\n- Align pytest configuration and documented test commands.\n- Ensure CI installs all required test and coverage dependencies.\n- Run the intended test suite in CI with clear failure reporting.\n- Configure and document coverage measurement and reporting.\n- Identify and explicitly document environment-dependent tests and exclusions.\n- Track warnings and flaky-test behavior without masking failures.\n\n## Done when\n- CI runs the agreed test suite using documented configuration.\n- Coverage dependencies and options are installed and working.\n- CI reports test failures and coverage results clearly.\n- Skips, exclusions and environment requirements are documented.\n- A successful CI run can be reproduced locally using the documented command.\n\n## Size\nL"
+    }
+  ]
+}
