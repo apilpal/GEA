@@ -57,7 +57,7 @@ function setMessage(text: string, kind: 'info' | 'error' = 'info'): void {
     if (!box) return;
     box.textContent = text;
     box.setAttribute('data-kind', kind);
-    box.style.display = text ? 'block' : 'none';
+    box.classList.toggle('is-hidden', !text);
 }
 
 function renderCard(card: Card): void {
@@ -99,13 +99,13 @@ function renderCard(card: Card): void {
         el('p', { class: 'sc-attendance', text: a.recorded
             ? `Attendance: ${percentText(a.rate)} (present ${a.present}, late ${a.late}, absent ${a.absent}, leave ${a.leave})`
             : 'Attendance: not recorded yet' }));
-    box.style.display = 'block';
+    box.classList.remove('is-hidden');
 }
 
 async function loadStudents(classId: string): Promise<void> {
     const studentSelect = document.getElementById('sc-student') as HTMLSelectElement | null;
     const box = document.getElementById('sc-card');
-    if (box) box.style.display = 'none';
+    if (box) box.classList.add('is-hidden');
     if (!studentSelect) return;
     studentSelect.replaceChildren(el('option', { value: '', text: 'Select student' }));
     if (!classId) return;
@@ -118,11 +118,11 @@ async function loadStudents(classId: string): Promise<void> {
 
 async function loadCard(studentId: string): Promise<void> {
     const box = document.getElementById('sc-card');
-    if (!studentId) { if (box) box.style.display = 'none'; return; }
+    if (!studentId) { if (box) box.classList.add('is-hidden'); return; }
     setMessage('Loading…');
     const response = await apiService.get<Card>(`/scorecards/students/${studentId}`);
     if (response.error || !response.data) {
-        if (box) box.style.display = 'none';
+        if (box) box.classList.add('is-hidden');
         setMessage(response.error || 'Could not load the scorecard', 'error');
         return;
     }
@@ -157,8 +157,8 @@ export async function loadScorecardPage(): Promise<void> {
         el('div', { class: 'sc-controls' },
             el('label', { class: 'sc-field' }, el('span', { text: 'Class' }), classSelect),
             el('label', { class: 'sc-field' }, el('span', { text: 'Student' }), studentSelect)),
-        el('div', { id: 'sc-message', class: 'sc-message', role: 'status', style: 'display:none' }),
-        el('div', { id: 'sc-card', style: 'display:none' }));
+        el('div', { id: 'sc-message', class: 'sc-message is-hidden', role: 'status' }),
+        el('div', { id: 'sc-card', class: 'is-hidden' }));
     if (response.data.length === 1) {
         classSelect.value = String(response.data[0].id);
         void loadStudents(classSelect.value);

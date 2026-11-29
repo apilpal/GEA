@@ -1,0 +1,43 @@
+:host {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 2rem;
+                    color: #666;
+                    font-family: Arial, sans-serif;
+                }
+
+                .loading-container {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 1rem;
+                }
+
+                .spinner {
+                    animation: spin 1s linear infinite;
+                }
+
+                .message {
+                    font-size: 0.9rem;
+                    text-align: center;
+                }
+
+                @keyframes spin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+
+                .hidden {
+                    display: none;
+                }
+
+/* SEC-5: visibility is controlled by a host class, not inline styles. */
+:host {
+    display: none;
+}
+
+:host(.visible) {
+    display: flex;
+}

@@ -139,7 +139,7 @@ function addGuestIndicator(element: Element, tooltip: string): void {
     indicator.title = tooltip;
     indicator.textContent = '👁️';
 
-    (element as HTMLElement).style.position = 'relative';
+    element.classList.add('guest-indicator-host');
     element.appendChild(indicator);
 }
 

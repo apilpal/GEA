@@ -73,10 +73,13 @@ export function showErrorToast(message: string): void {
     toast.innerHTML = `
         <icon-exclamation-circle size="16"></icon-exclamation-circle>
         <span>${escapeHtml(message)}</span>
-        <button class="toast-close" onclick="this.parentElement.remove()">
+        <button class="toast-close" >
             <icon-times size="12"></icon-times>
         </button>
     `;
+
+    toast.querySelector<HTMLButtonElement>('.toast-close')
+        ?.addEventListener('click', () => toast.remove());
 
     toastContainer.appendChild(toast);
 
@@ -102,10 +105,13 @@ export function showSuccessToast(message: string): void {
     toast.innerHTML = `
         <icon-check-circle size="16"></icon-check-circle>
         <span>${escapeHtml(message)}</span>
-        <button class="toast-close" onclick="this.parentElement.remove()">
+        <button class="toast-close" >
             <icon-times size="12"></icon-times>
         </button>
     `;
+
+    toast.querySelector<HTMLButtonElement>('.toast-close')
+        ?.addEventListener('click', () => toast.remove());
 
     toastContainer.appendChild(toast);
 
@@ -131,10 +137,13 @@ export function showInfoToast(message: string): void {
     toast.innerHTML = `
         <icon-info-circle size="16"></icon-info-circle>
         <span>${escapeHtml(message)}</span>
-        <button class="toast-close" onclick="this.parentElement.remove()">
+        <button class="toast-close" >
             <icon-times size="12"></icon-times>
         </button>
     `;
+
+    toast.querySelector<HTMLButtonElement>('.toast-close')
+        ?.addEventListener('click', () => toast.remove());
 
     toastContainer.appendChild(toast);
 

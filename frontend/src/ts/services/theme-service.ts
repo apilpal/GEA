@@ -215,15 +215,7 @@ export class ThemeService {
 
         // Apply to document
         if (typeof document !== 'undefined') {
-            if (enabled) {
-                document.documentElement.style.setProperty('--transition-fast', '0ms');
-                document.documentElement.style.setProperty('--transition-base', '0ms');
-                document.documentElement.style.setProperty('--transition-slow', '0ms');
-            } else {
-                document.documentElement.style.removeProperty('--transition-fast');
-                document.documentElement.style.removeProperty('--transition-base');
-                document.documentElement.style.removeProperty('--transition-slow');
-            }
+            document.documentElement.classList.toggle('reduced-motion', enabled);
         }
     }
 
@@ -305,9 +297,8 @@ export class ThemeService {
      */
     public createThemePreview(theme: 'light' | 'dark'): string {
         // Create a mini preview of how components would look in the given theme
-        const previewStyles = this.generatePreviewStyles(theme);
         return `
-            <div class="theme-preview theme-preview--${theme}" style="${previewStyles}">
+            <div class="theme-preview theme-preview--${theme}">
                 <div class="theme-preview__card">
                     <div class="theme-preview__header"></div>
                     <div class="theme-preview__body">
@@ -322,15 +313,6 @@ export class ThemeService {
     /**
      * Generate CSS styles for theme preview
      */
-    private generatePreviewStyles(theme: 'light' | 'dark'): string {
-        const isDark = theme === 'dark';
-        return `
-            background: ${isDark ? '#1f2937' : '#f5f7fa'};
-            padding: 1rem;
-            border-radius: 0.5rem;
-            border: 1px solid ${isDark ? '#374151' : '#e5e7eb'};
-        `;
-    }
 
     /**
      * Export theme configuration for sharing

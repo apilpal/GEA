@@ -44,153 +44,7 @@ export class LoginComponent extends BaseComponent {
      */
     protected performRender(): void {
         this.shadow.innerHTML = `
-            <style>
-                :host {
-                    display: block;
-                    max-width: 400px;
-                    margin: 2rem auto;
-                    padding: 2rem;
-                    background: var(--surface-color, #ffffff);
-                    border-radius: 8px;
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-                }
-
-                .login-form {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 1rem;
-                }
-
-                .form-group {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0.5rem;
-                }
-
-                label {
-                    font-weight: 500;
-                    color: var(--text-color, #333333);
-                }
-
-                input[type="text"],
-                input[type="password"] {
-                    padding: 0.75rem;
-                    border: 2px solid var(--border-color, #e1e5e9);
-                    border-radius: 4px;
-                    font-size: 1rem;
-                    transition: border-color 0.2s;
-                }
-
-                input:focus {
-                    outline: none;
-                    border-color: var(--primary-color, #007bff);
-                }
-
-                .error-message {
-                    color: var(--error-color, #dc3545);
-                    font-size: 0.875rem;
-                    margin: 0;
-                    padding: 0.5rem;
-                    background: var(--error-bg, #f8d7da);
-                    border: 1px solid var(--error-border, #f5c6cb);
-                    border-radius: 4px;
-                    display: none;
-                }
-
-                .error-message.show {
-                    display: block;
-                }
-
-                .submit-btn {
-                    padding: 0.75rem 1.5rem;
-                    background: var(--primary-color, #007bff);
-                    color: white;
-                    border: none;
-                    border-radius: 4px;
-                    font-size: 1rem;
-                    font-weight: 500;
-                    cursor: pointer;
-                    transition: background-color 0.2s;
-                }
-
-                .submit-btn:hover:not(:disabled) {
-                    background: var(--primary-hover, #0056b3);
-                }
-
-                .submit-btn:disabled {
-                    background: var(--disabled-color, #6c757d);
-                    cursor: not-allowed;
-                }
-
-                .submit-btn.loading {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 0.5rem;
-                }
-
-                .spinner {
-                    width: 16px;
-                    height: 16px;
-                    border: 2px solid transparent;
-                    border-top: 2px solid currentColor;
-                    border-radius: 50%;
-                    animation: spin 1s linear infinite;
-                    display: none;
-                }
-
-                .submit-btn.loading .spinner {
-                    display: block;
-                }
-
-                @keyframes spin {
-                    0% { transform: rotate(0deg); }
-                    100% { transform: rotate(360deg); }
-                }
-
-                .form-footer {
-                    text-align: center;
-                    margin-top: 1rem;
-                    font-size: 0.875rem;
-                    color: var(--text-secondary, #6c757d);
-                }
-
-                .bypass-btn {
-                    padding: 0.5rem 1rem;
-                    background: var(--warning-color, #ffc107);
-                    color: var(--warning-text-color, #000);
-                    border: 2px solid var(--warning-border, #ffb300);
-                    border-radius: 4px;
-                    font-size: 0.875rem;
-                    font-weight: 500;
-                    cursor: pointer;
-                    transition: all 0.2s;
-                    margin-top: 0.5rem;
-                }
-
-                .bypass-btn:hover:not(:disabled) {
-                    background: var(--warning-hover, #ffb300);
-                    border-color: var(--warning-hover-border, #ff9800);
-                }
-
-                .bypass-btn:disabled {
-                    background: var(--disabled-color, #6c757d);
-                    color: var(--disabled-text-color, #fff);
-                    border-color: var(--disabled-color, #6c757d);
-                    cursor: not-allowed;
-                }
-
-                .bypass-warning {
-                    background: var(--warning-bg, #fff3cd);
-                    border: 1px solid var(--warning-border, #ffeaa7);
-                    color: var(--warning-text-color, #856404);
-                    padding: 0.75rem;
-                    border-radius: 4px;
-                    font-size: 0.75rem;
-                    margin-top: 0.5rem;
-                    text-align: center;
-                }
-            </style>
+            <link rel="stylesheet" href="/styles/components/login-component.css">
 
             <form class="login-form">
                 <h2>Login to Your Account</h2>
@@ -228,7 +82,7 @@ export class LoginComponent extends BaseComponent {
                     <span>Sign In</span>
                 </button>
 
-                <div id="bypass-section" style="display: none;">
+                <div id="bypass-section" class="is-hidden">
                     <button type="button" class="bypass-btn" id="bypass-btn">
                         ⚠️ Bypass Login (Dev Mode)
                     </button>
@@ -266,7 +120,7 @@ export class LoginComponent extends BaseComponent {
     private updateBypassSectionVisibility(): void {
         const bypassSection = this.$('#bypass-section') as HTMLElement;
         if (bypassSection) {
-            bypassSection.style.display = config.enableLoginBypass ? 'block' : 'none';
+            bypassSection.classList.toggle('is-hidden', !config.enableLoginBypass);
             
             if (config.enableLoginBypass) {
                 console.log('Bypass login enabled, showing bypass button for user:', config.loginBypassUser);

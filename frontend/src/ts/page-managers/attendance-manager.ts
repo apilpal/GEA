@@ -18,11 +18,11 @@ interface Roster {
     students: RosterStudent[];
 }
 
-const STATUSES: { value: Status; short: string; label: string; color: string }[] = [
-    { value: 'present', short: 'P', label: 'Present', color: 'var(--color-success, #16a34a)' },
-    { value: 'absent', short: 'A', label: 'Absent', color: 'var(--color-danger, #dc2626)' },
-    { value: 'late', short: 'L', label: 'Late', color: 'var(--color-warning, #d97706)' },
-    { value: 'leave', short: 'Lv', label: 'Leave', color: 'var(--color-info, #2563eb)' }
+const STATUSES: { value: Status; short: string; label: string }[] = [
+    { value: 'present', short: 'P', label: 'Present' },
+    { value: 'absent', short: 'A', label: 'Absent' },
+    { value: 'late', short: 'L', label: 'Late' },
+    { value: 'leave', short: 'Lv', label: 'Leave' }
 ];
 
 const STORAGE_KEY = 'attendance_last_selection';
@@ -58,7 +58,6 @@ function el<K extends keyof HTMLElementTagNameMap>(
     for (const [key, value] of Object.entries(props)) {
         if (value === undefined) continue;
         if (key === 'text') node.textContent = value;
-        else if (key === 'style') node.setAttribute('style', value);
         else node.setAttribute(key, value);
     }
     for (const child of children) node.append(child);
@@ -85,7 +84,7 @@ function setMessage(text: string, kind: 'info' | 'error' | 'success' = 'info'): 
     if (!box) return;
     box.textContent = text;
     box.setAttribute('data-kind', kind);
-    box.style.display = text ? 'block' : 'none';
+    box.classList.toggle('is-hidden', !text);
 }
 
 function selectedClassId(): string {
@@ -105,7 +104,7 @@ function renderSummary(): void {
     if (!box || !state.roster) return;
     const counts = countStatuses(state.marks.values());
     box.replaceChildren(...STATUSES.map(s =>
-        el('span', { class: 'att-count', style: `color:${s.color}`, text: `${s.label}: ${counts[s.value]}` })));
+        el('span', { class: `att-count att-count-${s.value}`, text: `${s.label}: ${counts[s.value]}` })));
     const save = document.getElementById('attendance-save') as HTMLButtonElement | null;
     if (save) {
         save.disabled = state.saving || !state.roster.can_save;
@@ -124,11 +123,10 @@ function renderRoster(): void {
             const active = s.value === current;
             const button = el('button', {
                 type: 'button',
-                class: 'att-btn',
+                class: `att-btn${active ? ` att-btn-active att-btn-active-${s.value}` : ''}`,
                 'data-status': s.value,
                 'aria-pressed': String(active),
                 'aria-label': `${s.label}: ${student.name}`,
-                style: active ? `background:${s.color};color:#fff;border-color:${s.color}` : '',
                 text: s.short
             });
             button.disabled = !roster.can_save;
@@ -147,7 +145,7 @@ function renderRoster(): void {
     }));
 
     const emptyNote = document.getElementById('attendance-empty');
-    if (emptyNote) emptyNote.style.display = roster.students.length ? 'none' : 'block';
+    if (emptyNote) emptyNote.classList.toggle('is-hidden', roster.students.length > 0);
 }
 
 async function loadRoster(): Promise<void> {
@@ -155,7 +153,7 @@ async function loadRoster(): Promise<void> {
     const date = selectedDate();
     const controls = document.getElementById('attendance-body');
     if (!classId || !date) {
-        if (controls) controls.style.display = 'none';
+        if (controls) controls.classList.add('is-hidden');
         return;
     }
     remember({ classId });
@@ -163,7 +161,7 @@ async function loadRoster(): Promise<void> {
     const response = await apiService.get<Roster>('/attendance/roster', { class_section_id: classId, date });
     if (response.error || !response.data) {
         state.roster = null;
-        if (controls) controls.style.display = 'none';
+        if (controls) controls.classList.add('is-hidden');
         setMessage(response.error || 'Could not load the class', 'error');
         return;
     }
@@ -171,7 +169,7 @@ async function loadRoster(): Promise<void> {
     state.roster = roster;
     state.marks = new Map(roster.students.map(s => [s.student_id, s.status] as [number, Status]));
     state.changed = false;
-    if (controls) controls.style.display = 'block';
+    if (controls) controls.classList.remove('is-hidden');
 
     if (!roster.can_save) setMessage(roster.reason || 'This date cannot be changed', 'error');
     else if (roster.already_saved) setMessage('Attendance for this day was saved earlier. Saving again will replace it.', 'info');
@@ -249,11 +247,11 @@ function buildPage(container: HTMLElement): void {
         el('div', { class: 'att-controls' },
             el('label', { class: 'att-field' }, el('span', { text: 'Class' }), classSelect),
             el('label', { class: 'att-field' }, el('span', { text: 'Date' }), dateInput)),
-        el('div', { id: 'attendance-message', class: 'att-message', role: 'status', style: 'display:none' }),
-        el('div', { id: 'attendance-body', style: 'display:none' },
+        el('div', { id: 'attendance-message', class: 'att-message is-hidden', role: 'status' }),
+        el('div', { id: 'attendance-body', class: 'is-hidden' },
             el('div', { class: 'att-toolbar' }, el('div', { id: 'attendance-summary', class: 'att-summary' }), markAll),
             el('div', { id: 'attendance-list', class: 'att-list' }),
-            el('p', { id: 'attendance-empty', class: 'att-message', style: 'display:none', text: 'This class has no students yet.' }),
+            el('p', { id: 'attendance-empty', class: 'att-message is-hidden', text: 'This class has no students yet.' }),
             el('div', { class: 'att-savebar' }, save)));
 
     const saved = remembered().classId;

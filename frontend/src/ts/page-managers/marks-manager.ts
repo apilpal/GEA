@@ -88,7 +88,7 @@ function setMessage(text: string, kind: 'info' | 'error' | 'success' = 'info'): 
     if (!box) return;
     box.textContent = text;
     box.setAttribute('data-kind', kind);
-    box.style.display = text ? 'block' : 'none';
+    box.classList.toggle('is-hidden', !text);
 }
 
 function maxOf(part: number): number {
@@ -182,7 +182,7 @@ function renderSheet(): void {
         return el('div', { class: 'mk-row' }, label, el('div', { class: 'mk-cells' }, ...cells));
     }));
     const empty = document.getElementById('marks-empty');
-    if (empty) empty.style.display = sheet.students.length ? 'none' : 'block';
+    if (empty) empty.classList.toggle('is-hidden', sheet.students.length > 0);
 }
 
 function confirmDiscard(): boolean {
@@ -195,7 +195,7 @@ async function loadSheet(): Promise<void> {
     const subjectId = select('marks-subject')?.value || '';
     const body = document.getElementById('marks-body');
     if (!classId || !examId || !subjectId) {
-        if (body) body.style.display = 'none';
+        if (body) body.classList.add('is-hidden');
         setMessage('');
         return;
     }
@@ -206,7 +206,7 @@ async function loadSheet(): Promise<void> {
     });
     if (response.error || !response.data) {
         state.sheet = null;
-        if (body) body.style.display = 'none';
+        if (body) body.classList.add('is-hidden');
         setMessage(response.error || 'Could not load the marks sheet', 'error');
         return;
     }
@@ -221,7 +221,7 @@ async function loadSheet(): Promise<void> {
         });
     }));
     state.changed = false;
-    if (body) body.style.display = 'block';
+    if (body) body.classList.remove('is-hidden');
     setMessage('');
     renderSheet();
     renderSummary();
@@ -303,12 +303,12 @@ function buildPage(container: HTMLElement, options: Options): void {
             el('label', { class: 'mk-field' }, el('span', { text: 'Class' }), classSelect),
             el('label', { class: 'mk-field' }, el('span', { text: 'Exam' }), examSelect),
             el('label', { class: 'mk-field' }, el('span', { text: 'Subject' }), subjectSelect)),
-        el('div', { id: 'marks-message', class: 'mk-message', role: 'status', style: 'display:none' }),
-        el('div', { id: 'marks-body', style: 'display:none' },
+        el('div', { id: 'marks-message', class: 'mk-message is-hidden', role: 'status' }),
+        el('div', { id: 'marks-body', class: 'is-hidden' },
             el('div', { id: 'marks-summary', class: 'mk-summary' }),
             el('p', { class: 'mk-hint', text: 'Type the marks. Tap AB if the student was absent (AB is not zero). Press Enter to go to the next student.' }),
             el('div', { id: 'marks-list', class: 'mk-list' }),
-            el('p', { id: 'marks-empty', class: 'mk-message', style: 'display:none', text: 'This class has no students yet.' }),
+            el('p', { id: 'marks-empty', class: 'mk-message is-hidden', text: 'This class has no students yet.' }),
             el('div', { class: 'mk-savebar' }, save)));
 
     const last = remembered();

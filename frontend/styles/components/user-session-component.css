@@ -1,0 +1,192 @@
+:host {
+                    display: flex;
+                    align-items: center;
+                    gap: 1rem;
+                }
+
+                .session-container {
+                    display: flex;
+                    align-items: center;
+                    gap: 1rem;
+                    padding: 0.5rem 1rem;
+                    background: var(--surface-color, #ffffff);
+                    border-radius: 8px;
+                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                }
+
+                .user-info {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                .user-name {
+                    font-weight: 500;
+                    color: var(--text-color, #333333);
+                    font-size: 0.875rem;
+                }
+
+                .user-role {
+                    font-size: 0.75rem;
+                    color: var(--text-secondary, #6c757d);
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                }
+
+                .logout-btn {
+                    padding: 0.5rem 1rem;
+                    background: var(--error-color, #dc3545);
+                    color: white;
+                    border: none;
+                    border-radius: 4px;
+                    font-size: 0.875rem;
+                    font-weight: 500;
+                    cursor: pointer;
+                    transition: background-color 0.2s;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                }
+
+                .logout-btn:hover:not(:disabled) {
+                    background: var(--error-hover, #c82333);
+                }
+
+                .logout-btn:disabled {
+                    background: var(--disabled-color, #6c757d);
+                    cursor: not-allowed;
+                }
+
+                .logout-btn.loading {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 0.5rem;
+                }
+
+                .spinner {
+                    width: 14px;
+                    height: 14px;
+                    border: 2px solid transparent;
+                    border-top: 2px solid currentColor;
+                    border-radius: 50%;
+                    animation: spin 1s linear infinite;
+                    display: none;
+                }
+
+                .logout-btn.loading .spinner {
+                    display: block;
+                }
+
+                @keyframes spin {
+                    0% { transform: rotate(0deg); }
+                    100% { transform: rotate(360deg); }
+                }
+
+                .logout-icon {
+                    width: 16px;
+                    height: 16px;
+                    fill: currentColor;
+                }
+
+                /* Dialog/Modal Styles */
+                dialog {
+                    border: none;
+                    border-radius: 8px;
+                    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+                    padding: 2rem;
+                    max-width: 400px;
+                    width: 90%;
+                }
+
+                dialog::backdrop {
+                    background: rgba(0, 0, 0, 0.5);
+                }
+
+                .dialog-content {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 1.5rem;
+                }
+
+                .dialog-header {
+                    text-align: center;
+                }
+
+                .dialog-title {
+                    font-size: 1.25rem;
+                    font-weight: 600;
+                    color: var(--text-color, #333333);
+                    margin: 0;
+                }
+
+                .dialog-message {
+                    color: var(--text-secondary, #6c757d);
+                    margin: 0;
+                    text-align: center;
+                }
+
+                .dialog-actions {
+                    display: flex;
+                    gap: 1rem;
+                    justify-content: center;
+                }
+
+                .btn {
+                    padding: 0.75rem 1.5rem;
+                    border: none;
+                    border-radius: 4px;
+                    font-size: 1rem;
+                    font-weight: 500;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    min-width: 100px;
+                }
+
+                .btn-confirm {
+                    background: var(--error-color, #dc3545);
+                    color: white;
+                }
+
+                .btn-confirm:hover {
+                    background: var(--error-hover, #c82333);
+                }
+
+                .btn-cancel {
+                    background: var(--secondary-color, #6c757d);
+                    color: white;
+                }
+
+                .btn-cancel:hover {
+                    background: var(--secondary-hover, #5a6268);
+                }
+
+                .error-message {
+                    color: var(--error-color, #dc3545);
+                    font-size: 0.875rem;
+                    text-align: center;
+                    margin: 0;
+                    padding: 0.5rem;
+                    background: var(--error-bg, #f8d7da);
+                    border: 1px solid var(--error-border, #f5c6cb);
+                    border-radius: 4px;
+                    display: none;
+                }
+
+                .error-message.show {
+                    display: block;
+                }
+
+                /* Hidden state when not authenticated */
+                :host(.hidden) {
+                    display: none;
+                }
+
+/* SEC-5: development bypass role indicator. */
+.user-role.bypass-role {
+    background: var(--warning-color, #ffc107);
+    color: var(--warning-text-color, #000);
+    padding: 0.125rem 0.25rem;
+    border-radius: 4px;
+    font-size: 0.625rem;
+}

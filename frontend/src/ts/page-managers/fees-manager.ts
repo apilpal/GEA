@@ -64,7 +64,7 @@ function setMessage(text: string, kind: 'info' | 'error' | 'success' = 'info'): 
     if (!box) return;
     box.textContent = text;
     box.setAttribute('data-kind', kind);
-    box.style.display = text ? 'block' : 'none';
+    box.classList.toggle('is-hidden', !text);
 }
 
 function periodLabel(period: string): string {
@@ -126,9 +126,9 @@ function renderStatement(): void {
     const back = el('button', { type: 'button', class: 'btn btn-outline', text: 'Back to search' });
     back.addEventListener('click', () => {
         state.current = null;
-        box.style.display = 'none';
+        box.classList.add('is-hidden');
         const finder = document.getElementById('fees-finder');
-        if (finder) finder.style.display = 'block';
+        if (finder) finder.classList.remove('is-hidden');
         void search();
     });
 
@@ -140,9 +140,9 @@ function renderStatement(): void {
         el('div', { class: 'fe-chips' }, chip('Billed', data.totals.billed), chip('Paid', data.totals.paid),
            chip('Balance', data.totals.balance), chip('Overdue', data.totals.overdue, true)),
         ...(invoices.length ? invoices : [el('p', { class: 'fe-note', text: 'No invoices yet.' })]));
-    box.style.display = 'block';
+    box.classList.remove('is-hidden');
     const finder = document.getElementById('fees-finder');
-    if (finder) finder.style.display = 'none';
+    if (finder) finder.classList.add('is-hidden');
 }
 
 function renderInvoice(invoice: Invoice, studentName: string): HTMLElement {
@@ -243,10 +243,10 @@ export async function loadFeesPage(): Promise<void> {
     classSelect.addEventListener('change', () => { void search(); });
 
     container.replaceChildren(
-        el('div', { id: 'fees-message', class: 'fe-message', role: 'status', style: 'display:none' }),
+        el('div', { id: 'fees-message', class: 'fe-message is-hidden', role: 'status' }),
         el('div', { id: 'fees-finder' },
             el('div', { class: 'fe-controls' }, q, classSelect),
             el('div', { id: 'fees-results', class: 'fe-results' })),
-        el('div', { id: 'fees-statement', style: 'display:none' }));
+        el('div', { id: 'fees-statement', class: 'is-hidden' }));
     void search();
 }

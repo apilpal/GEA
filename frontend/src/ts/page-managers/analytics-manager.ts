@@ -181,7 +181,7 @@ function renderDetail(data: ClassDetail, diag: Diagnostics | null): void {
         note('Students with the same percent share a position. A dash means there is nothing to count yet.'),
         rulesBox(data.bucket_rules),
         ...(diag ? diagnosticsPanel(diag) : []));
-    box.style.display = 'block';
+    box.classList.remove('is-hidden');
 }
 
 /** Class notes, subject averages and the students who may need follow-up, each with a plain reason. */
@@ -210,7 +210,7 @@ export function diagnosticsPanel(diag: Diagnostics): HTMLElement[] {
 async function loadDetail(classId: number, scroll = false): Promise<void> {
     const box = document.getElementById('an-detail');
     state.classId = classId;
-    if (box) { box.replaceChildren(note('Loading…')); box.style.display = 'block'; }
+    if (box) { box.replaceChildren(note('Loading…')); box.classList.remove('is-hidden'); }
     const query = state.examId ? `?exam_id=${encodeURIComponent(state.examId)}` : '';
     const [response, diag] = await Promise.all([
         apiService.get<ClassDetail>(`/analytics/classes/${classId}${query}`),
@@ -246,7 +246,7 @@ function renderOverview(root: HTMLElement, data: Overview): void {
         el('h3', { class: 'an-title', text: 'Classes (tap a class to see its students)' }),
         comparisonTable('Class', classRows),
         el('div', { id: 'an-subjects' }),
-        el('div', { id: 'an-detail', style: 'display:none' }));
+        el('div', { id: 'an-detail', class: 'is-hidden' }));
     void loadSubjects();
     if (state.classId !== null && data.classes.some(c => c.class_section_id === state.classId)) void loadDetail(state.classId);
 }
@@ -314,7 +314,7 @@ async function loadTeacherView(root: HTMLElement): Promise<void> {
     select.addEventListener('change', () => { if (select.value) void loadDetail(Number(select.value)); });
     root.replaceChildren(
         el('div', { class: 'an-controls' }, el('label', { class: 'an-field' }, el('span', { text: 'Class' }), select)),
-        el('div', { id: 'an-detail', style: 'display:none' }));
+        el('div', { id: 'an-detail', class: 'is-hidden' }));
     if (response.data.length === 1) {
         select.value = String(response.data[0].id);
         void loadDetail(response.data[0].id);

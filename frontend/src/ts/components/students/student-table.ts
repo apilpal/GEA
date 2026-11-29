@@ -134,16 +134,17 @@ class StudentTable extends BaseComponent {
     private renderLazy(): void {
         const shadow = this.shadowRoot!;
         shadow.innerHTML = `
+            <link rel="stylesheet" href="/styles/components/student-table.css">
             <div class="table-container">
                 <div class="table-header">
                     <h2>Total Students: <span id="total-count">${this.students.length}</span></h2>
                     <div class="search-container">
                         <input type="text" id="search-input" placeholder="Search students..." class="search-input">
-                        <button id="clear-search" style="display: none;">✕</button>
+                        <button id="clear-search" class="student-table-clear-button">✕</button>
                     </div>
                     <button id="add-student-btn" class="add-student-btn">+ Add Student</button>
                 </div>
-                <div class="virtual-table-container" style="height: 600px; overflow: auto;">
+                <div class="virtual-table-container">
                     <table class="student-table" role="table" aria-label="Student records table" aria-rowcount="${this.students.length + 1}">
                         <caption class="sr-only">Table displaying student records with columns for serial number, status, route, name, father's name, class, mobile, address, fees, and actions</caption>
                         <thead class="sticky-header">
@@ -215,12 +216,13 @@ class StudentTable extends BaseComponent {
     private renderCards(): void {
         const shadow = this.shadowRoot!;
         shadow.innerHTML = `
+            <link rel="stylesheet" href="/styles/components/student-table.css">
             <div class="table-container">
                 <div class="table-header">
                     <h2>Total Students: <span id="total-count">${this.students.length}</span></h2>
                     <div class="search-container">
                         <input type="text" id="search-input" placeholder="Search students..." class="search-input">
-                        <button id="clear-search" style="display: none;">✕</button>
+                        <button id="clear-search" class="student-table-clear-button">✕</button>
                     </div>
                     <button id="add-student-btn" class="add-student-btn">+ Add Student</button>
                 </div>
@@ -237,12 +239,13 @@ class StudentTable extends BaseComponent {
      private renderFull(): void {
          const shadow = this.shadowRoot!;
          shadow.innerHTML = `
+            <link rel="stylesheet" href="/styles/components/student-table.css">
              <div class="table-container">
                  <div class="table-header">
                      <h2>Total Students: <span id="total-count">${this.students.length}</span></h2>
                      <div class="search-container">
                          <input type="text" id="search-input" placeholder="Search students..." class="search-input">
-                         <button id="clear-search" style="display: none;">✕</button>
+                         <button id="clear-search" class="student-table-clear-button">✕</button>
                      </div>
                      <button id="add-student-btn" class="add-student-btn">+ Add Student</button>
                  </div>
@@ -415,7 +418,7 @@ class StudentTable extends BaseComponent {
             // Use microtask for UI updates to avoid blocking
             queueMicrotask(() => {
                 if (clearButton) {
-                    clearButton.style.display = searchInput.value ? 'block' : 'none';
+                    clearButton.classList.toggle('is-visible', Boolean(searchInput.value));
                 }
             });
         });

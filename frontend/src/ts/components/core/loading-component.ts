@@ -14,42 +14,7 @@ export class LoadingComponent extends HTMLElement {
 
         const template = document.createElement('template');
         template.innerHTML = `
-            <style>
-                :host {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
-                    padding: 2rem;
-                    color: #666;
-                    font-family: Arial, sans-serif;
-                }
-
-                .loading-container {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    gap: 1rem;
-                }
-
-                .spinner {
-                    animation: spin 1s linear infinite;
-                }
-
-                .message {
-                    font-size: 0.9rem;
-                    text-align: center;
-                }
-
-                @keyframes spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
-
-                .hidden {
-                    display: none;
-                }
-            </style>
+            <link rel="stylesheet" href="/styles/components/loading-component.css">
             <div class="loading-container">
                 <icon-spinner class="spinner" size="24"></icon-spinner>
                 <span class="message">${escapeHtml(message)}</span>
@@ -73,7 +38,7 @@ export class LoadingComponent extends HTMLElement {
      * Shows or hides the loading component.
      */
     setVisible(visible: boolean): void {
-        this.style.display = visible ? 'flex' : 'none';
+        this.classList.toggle('visible', visible);
     }
 
     /**

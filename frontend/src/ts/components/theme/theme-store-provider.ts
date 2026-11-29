@@ -75,11 +75,7 @@ export class ThemeStoreProvider extends StoreProvider {
             }
 
             // Apply reduced motion if enabled
-            if (reducedMotion) {
-                document.documentElement.style.setProperty('--transition-fast', '0ms');
-                document.documentElement.style.setProperty('--transition-base', '0ms');
-                document.documentElement.style.setProperty('--transition-slow', '0ms');
-            }
+            document.documentElement.classList.toggle('reduced-motion', reducedMotion);
         }
     }
 
