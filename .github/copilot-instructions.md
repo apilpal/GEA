@@ -35,7 +35,8 @@
 - Keep authentication tokens out of `localStorage`; follow cookie, CSRF and refresh-rotation requirements.
 - Log sensitive-data viewing, edits and exports with actor, time and action, but not the sensitive data itself.
 - Exports and printouts should contain only required columns and be logged.
-- No live-location or AI-chat behavior is to be added until a written school decision exists.
+- No live-location behavior is to be added until a written school decision exists. The AI Chat feature was removed (#152); do not add it back without a written school decision.
+- No inline `onclick` or `style="..."` attributes and no `<style>` blocks: the content security policy (SEC-5) blocks them. Use event listeners and CSS files.
 
 ## Data and retention
 - Do not hard-delete a student as part of normal UI work.
