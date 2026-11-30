@@ -1,7 +1,6 @@
 // Login Component - main authentication form component
 import { BaseComponent } from '@/ts/components/core/index';
 import { authContext } from './auth-context';
-import { config } from '@/ts/config';
 
 /** Credentials required for user login. */
 interface LoginCredentials {
@@ -20,7 +19,6 @@ export class LoginComponent extends BaseComponent {
     private passwordInput: HTMLInputElement | null = null;
     private submitBtn: HTMLButtonElement | null = null;
     private errorDiv: HTMLElement | null = null;
-    private bypassBtn: HTMLButtonElement | null = null;
     private loading: boolean = false;
 
     constructor() {
@@ -35,7 +33,6 @@ export class LoginComponent extends BaseComponent {
         this.handleSubmit = this.handleSubmit.bind(this);
         this.handleInputChange = this.handleInputChange.bind(this);
         this.clearError = this.clearError.bind(this);
-        this.handleBypassLogin = this.handleBypassLogin.bind(this);
     }
 
     /**
@@ -82,15 +79,6 @@ export class LoginComponent extends BaseComponent {
                     <span>Sign In</span>
                 </button>
 
-                <div id="bypass-section" class="is-hidden">
-                    <button type="button" class="bypass-btn" id="bypass-btn">
-                        ⚠️ Bypass Login (Dev Mode)
-                    </button>
-                    <div class="bypass-warning">
-                        ⚠️ Development/Testing Mode - Use only in development environments
-                    </div>
-                </div>
-
                 <div class="form-footer">
                     <p>Secure login with HttpOnly cookies</p>
                 </div>
@@ -108,24 +96,6 @@ export class LoginComponent extends BaseComponent {
         this.passwordInput = this.$('#password') as HTMLInputElement;
         this.submitBtn = this.$('#submit-btn') as HTMLButtonElement;
         this.errorDiv = this.$('#error-message') as HTMLElement;
-        this.bypassBtn = this.$('#bypass-btn') as HTMLButtonElement;
-        
-        // Show bypass section if enabled
-        this.updateBypassSectionVisibility();
-    }
-
-    /**
-     * Update the visibility of the bypass section based on configuration.
-     */
-    private updateBypassSectionVisibility(): void {
-        const bypassSection = this.$('#bypass-section') as HTMLElement;
-        if (bypassSection) {
-            bypassSection.classList.toggle('is-hidden', !config.enableLoginBypass);
-            
-            if (config.enableLoginBypass) {
-                console.log('Bypass login enabled, showing bypass button for user:', config.loginBypassUser);
-            }
-        }
     }
 
     /**
@@ -143,10 +113,6 @@ export class LoginComponent extends BaseComponent {
 
         if (this.passwordInput) {
             this.passwordInput.addEventListener('input', this.handleInputChange);
-        }
-
-        if (this.bypassBtn) {
-            this.bypassBtn.addEventListener('click', this.handleBypassLogin);
         }
     }
 
@@ -193,26 +159,6 @@ export class LoginComponent extends BaseComponent {
             // Login successful - auth context handles state updates
         } catch (error) {
             this.showError((error as Error).message || 'Login failed');
-        } finally {
-            this.setLoading(false);
-        }
-    }
-
-    /**
-     * Handle bypass login button click.
-     */
-    private async handleBypassLogin(): Promise<void> {
-        if (this.loading) return;
-
-        console.log('Bypass login clicked');
-        this.setLoading(true);
-        this.clearError();
-
-        try {
-            await authContext.loginWithBypass();
-            // Bypass login successful - auth context handles state updates
-        } catch (error) {
-            this.showError((error as Error).message || 'Bypass login failed');
         } finally {
             this.setLoading(false);
         }

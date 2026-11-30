@@ -45,7 +45,7 @@ class ApiService {
         if (body !== undefined) headers.set('Content-Type', 'application/json');
 
         // SEC-4: no token is kept in JavaScript. The HttpOnly session cookie goes with every request (credentials: 'include').
-        const isPublicAuthEndpoint = /\/auth\/(login|bypass-login|token\/refresh)$/.test(endpoint);
+        const isPublicAuthEndpoint = /\/auth\/(login|token\/refresh)$/.test(endpoint);
 
         try {
             const response = await fetch(this.buildUrl(endpoint, params), {

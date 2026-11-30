@@ -156,21 +156,13 @@ export class UserSessionComponent extends BaseComponent {
         const roleEl = this.$('#user-role') as HTMLElement;
 
         if (nameEl) {
-            // Check if this is a bypass user
-            const isBypassUser = (user as any).is_bypass_user;
-            const bypassIndicator = isBypassUser ? ' ⚠️' : '';
-            nameEl.textContent = `${user.username}${bypassIndicator}`;
+            nameEl.textContent = user.username;
         }
 
         if (roleEl) {
             roleEl.textContent = user.role.toUpperCase();
             
-            // Add bypass warning styling if it's a bypass user
-            const isBypassUser = (user as any).is_bypass_user;
-            if (isBypassUser) {
-                roleEl.classList.add('bypass-role');
-                roleEl.title = 'Development/Testing Mode - Bypass User';
-            }
+
         }
     }
 

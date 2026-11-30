@@ -46,7 +46,7 @@ const appState: PageState = {
 const navigationConfig: NavigationConfig = {
     dashboard: {
         title: 'Dashboard',
-        requiresAuth: false,
+        requiresAuth: true,
         loadData: async () => {
             await updateDashboardStats();
             // Also load driver data for dashboard display
@@ -204,16 +204,17 @@ export async function navigateToPage(page: string) {
 /**
  * Handles the initial page load with authentication awareness.
  * Sets the appropriate default page based on authentication state.
- * Prioritizes dashboard-first experience for guest users.
+ * Defaults to the dashboard for authenticated users.
  */
 async function handleInitialLoad() {
     const hashPage = window.location.hash.substring(1);
     
-    // If no hash is present, default to dashboard for everyone
+    // Choose the initial page only after checking authentication.
     if (!hashPage) {
-        window.location.hash = 'dashboard';
-        appState.currentPage = 'dashboard';
-        updateNavigation();
+        const isAuthenticated = await checkAuthentication();
+        window.location.hash = isAuthenticated ? 'dashboard' : 'login';
+        appState.currentPage = '';
+        await handleHashChange();
         return;
     }
 
@@ -226,7 +227,7 @@ async function handleInitialLoad() {
  * Validates authentication and loads page data as needed.
  */
 async function handleHashChange() {
-    const activePage = window.location.hash.substring(1) || 'dashboard';
+    const activePage = window.location.hash.substring(1) || 'login';
 
     if (activePage === appState.currentPage) {
         return;
@@ -285,7 +286,7 @@ async function checkAuthentication(): Promise<boolean> {
  * Updates the navigation UI to reflect the current active page.
  */
 function updateNavigation() {
-    const activePage = window.location.hash.substring(1) || 'dashboard';
+    const activePage = window.location.hash.substring(1) || 'login';
 
     // Update menu items
     document.querySelectorAll('.menu-item').forEach(item => {

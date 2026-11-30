@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('[DIAGNOSTIC] AppController DOMContentLoaded fired at:', new Date().toISOString());
 
     // CRITICAL: Initialize auth FIRST before navigation
-    // This ensures guest user is created before router checks authentication
+    // This ensures the normal user session is ready before router checks authentication
     console.log('[DIAGNOSTIC] Starting auth initialization first...');
     
     initializeAuth().then(() => {
@@ -47,30 +47,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const elapsedTime = Date.now() - monitoringStartTime;
 
             console.log('[AUTH-DEBUG] AppController: === AUTH STATE CHECK ===');
-            console.log('[AUTH-DEBUG] AppController: === GUEST DASHBOARD DEBUG ===');
             console.log('[AUTH-DEBUG] AppController: Timestamp:', new Date().toISOString());
             console.log('[AUTH-DEBUG] AppController: Elapsed time:', elapsedTime, 'ms');
             console.log('[AUTH-DEBUG] AppController: Current auth state:', JSON.stringify(state, null, 2));
 
-            // Check auth service for guest user state - using authContext to avoid module import issues
-            const isGuestUser = false;
-            const storedUser = authContext.getState().user;
-            console.log('[AUTH-DEBUG] AppController: AuthContext guest user check:', isGuestUser);
-            console.log('[AUTH-DEBUG] AppController: AuthContext stored user:', storedUser ? JSON.stringify(storedUser, null, 2) : 'null');
 
             if (!state.isLoading) {
                 console.log('[AUTH-DEBUG] AppController: === AUTH LOADING COMPLETED ===');
                 console.log('[AUTH-DEBUG] AppController: Auth loading completed after', elapsedTime, 'ms');
                 authMonitoringActive = false;
 
-                // GUEST-FIRST APPROACH: Let auth context handle authentication, don't override
                 if (!state.isAuthenticated) {
-                    console.log('[AUTH-DEBUG] AppController: User not authenticated after loading - auth context will handle login/guest fallback');
-                    // Auth context's guest-first approach will handle this properly
+                    showLoginScreen();
                 } else {
                     console.log('[AUTH-DEBUG] AppController: === USER AUTHENTICATED ===');
                     console.log('[AUTH-DEBUG] AppController: User authenticated after loading completed, user:', state.user?.username);
-                    // Ensure proper dashboard navigation for authenticated users (including guests)
+                    // Ensure authenticated users have a default page.
                     if (window.location.hash === '' || window.location.hash === '#') {
                         console.log('[AUTH-DEBUG] AppController: No hash present, navigating to dashboard');
                         window.location.hash = 'dashboard';
@@ -111,39 +103,9 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('[TIMING-LOG] === 15-SECOND FALLBACK TIMEOUT TRIGGERED ===');
             console.log('[TIMING-LOG] Timestamp:', new Date().toISOString());
             const state = authContext.getState();
-            const hasStoredGuest = false;
-            console.log('[AUTH-DEBUG] AppController: Fallback timeout triggered, checking auth state:', state);
-            console.log('[AUTH-DEBUG] AppController: Has stored guest user:', hasStoredGuest);
-
             if (state.isLoading) {
-                console.log('[AUTH-DEBUG] AppController: Auth still loading after timeout, checking if we have guest data');
-
-                // For guest users, even if loading state persists, we should show the app
-                const isGuestUser = hasStoredGuest;
-                if (isGuestUser) {
-                    console.log('[AUTH-DEBUG] AppController: Guest user found, showing main app');
-                    const mainApp = document.getElementById('main-app');
-                    const authLoading = document.getElementById('auth-loading');
-
-                    if (authLoading) {
-                      authLoading.classList.remove('auth-loading-visible');
-                      authLoading.classList.add('auth-loading-hidden');
-                    }
-                    if (mainApp) {
-                      mainApp.classList.remove('main-app-hidden');
-                      mainApp.classList.add('main-app-visible');
-                    }
-
-                    // Update UI for guest user
-                    updateUserDisplay();
-                    updateDashboardWelcome();
-                    updateDashboardStats();
-
-                    console.log('[AUTH-DEBUG] AppController: Guest app activated via fallback timeout');
-                } else {
-                    console.log('[AUTH-DEBUG] AppController: Not logged in, showing login page');
-                    showLoginScreen();
-                }
+                console.warn('[AUTH-DEBUG] Authentication is still loading; showing login screen.');
+                showLoginScreen();
             }
         }, 5000); // 5-second fallback timeout to ensure app shows
 
@@ -239,13 +201,11 @@ async function initializeAuth(): Promise<void> {
         const unsubscribe = authContext.subscribe((state: any) => {
             console.log('[AUTH-DEBUG] AppController: Auth state changed:', JSON.stringify(state, null, 2));
             console.log('[AUTH-DEBUG] AppController: Auth state change timestamp:', new Date().toISOString());
+            const previousState = authContextState;
             authContextState = state;
 
-            // Update UI based on auth state
             updateAuthUI();
-
-            // Handle authentication state changes
-            handleAuthStateChange(state);
+            handleAuthStateChange(state, previousState);
         });
 
         console.log('[AUTH-DEBUG] AppController: Auth context subscribed, initializing...');
@@ -260,7 +220,7 @@ async function initializeAuth(): Promise<void> {
         (window as any).authUnsubscribe = unsubscribe;
         
         // After auth initialization, check for URL query params and auto-login if needed
-        // But only if we don't already have a user (guest-first might have created one)
+        // Check URL credentials only when no user session exists.
         const currentState = authContext.getState();
         if (hasUrlCredentials()) {
             console.log('[AUTH-DEBUG] AppController: URL credentials detected, attempting auto-login');
@@ -319,28 +279,8 @@ function updateAuthUI(): void {
     console.log('[AUTH-DEBUG] AppController: Current auth state for UI update:', JSON.stringify(state, null, 2));
     console.log('[AUTH-DEBUG] AppController: Global auth state - isAuthenticated:', authContextState?.isAuthenticated, 'user:', authContextState?.user?.username || 'none');
     
-    // Critical fix: Properly detect authenticated state including guest users
-    // Check multiple conditions for guest authentication
-    const hasStoredGuest = false;
-    const hasAuthContextGuest = false;
-    const hasRegularAuth = state.isAuthenticated && state.user !== null;
-
-    const isAuthenticated = hasRegularAuth || hasAuthContextGuest || hasStoredGuest;
-    const isGuestUser = hasAuthContextGuest || hasStoredGuest;
-    
-    // Debug logging for auth state
-    console.log('[AUTH-DEBUG] updateAuthUI: Final auth state check:', {
-        isAuthenticated,
-        isGuestUser,
-        userExists: state.user !== null,
-        user: state.user,
-        isLoading: state.isLoading,
-        hasError: !!state.error
-    });
-    
-    console.log('[AUTH-DEBUG] AppController: === GUEST AUTH FIX ===');
+    const isAuthenticated = state.isAuthenticated && state.user !== null;
     console.log('[AUTH-DEBUG] AppController: isAuthenticated:', isAuthenticated);
-    console.log('[AUTH-DEBUG] AppController: isGuestUser:', isGuestUser);
     console.log('[AUTH-DEBUG] AppController: state.user:', state.user ? JSON.stringify(state.user, null, 2) : 'null');
 
     if (state.isLoading) {
@@ -392,7 +332,7 @@ function updateAuthUI(): void {
         // Update dashboard welcome text
         updateDashboardWelcome();
         
-        // CRITICAL: Trigger dashboard data load for authenticated users (including guests)
+        // Trigger dashboard data load for authenticated users.
         console.log('[AUTH-DEBUG] AppController: Authenticated user detected, loading dashboard data');
         updateDashboardStats().then(() => {
             console.log('[AUTH-DEBUG] AppController: Dashboard data loaded successfully');
@@ -448,7 +388,7 @@ function updateUserDisplay(): void {
 
 /**
  * Updates the dashboard welcome text based on authentication status.
- * Shows appropriate welcome message for guest vs regular users.
+ * Shows the authenticated user's welcome message.
  */
 function updateDashboardWelcome(): void {
     const welcomeTitle = document.getElementById('dashboard-welcome-title');
@@ -457,12 +397,7 @@ function updateDashboardWelcome(): void {
     if (!welcomeTitle || !welcomeSubtitle) return;
     
     const state = authContext.getState();
-    const isGuest = false;
-    
-    if (isGuest) {
-        welcomeTitle.textContent = 'School Management Dashboard';
-        welcomeSubtitle.textContent = 'Welcome! You are viewing the system as a guest. Explore our features and data.';
-    } else if (state.user) {
+    if (state.user) {
         welcomeTitle.textContent = `Welcome, ${state.user.username}`;
         welcomeSubtitle.textContent = `Role: ${state.user.role} | Manage your school's transport, students, and operations with ease.`;
     } else {
@@ -475,30 +410,26 @@ function updateDashboardWelcome(): void {
  * Handles changes in authentication state by managing navigation and UI feedback.
  * @param {any} state - The new authentication state object containing isAuthenticated, user, isLoading, and error properties.
  */
-function handleAuthStateChange(state: any): void {
+function handleAuthStateChange(state: any, previousState: any): void {
     const changeStartTime = performance.now();
     console.log('[AUTH-DEBUG] AppController: handleAuthStateChange called at', new Date().toISOString());
     console.log('[AUTH-DEBUG] AppController: Auth state change - isAuthenticated:', authContextState?.isAuthenticated, '→', state.isAuthenticated, 'isLoading:', state.isLoading);
     console.log('[AUTH-DEBUG] AppController: Previous auth state - isAuthenticated:', authContextState?.isAuthenticated, 'user:', authContextState?.user?.username || 'none');
     
-    // CRITICAL FIX: Properly detect authentication transitions including guest users
-    const wasAuthenticated = !!(authContextState?.isAuthenticated && authContextState?.user !== null);
+    // Detect normal authenticated login/logout transitions.
+    const wasAuthenticated = !!(previousState?.isAuthenticated && previousState?.user !== null);
     const isAuthenticated = !!(state.isAuthenticated && state.user !== null);
-    const isGuestUser = false;
-    
-    console.log('[AUTH-DEBUG] AppController: === GUEST AUTH STATE HANDLING ===');
     console.log('[AUTH-DEBUG] AppController: wasAuthenticated:', wasAuthenticated);
     console.log('[AUTH-DEBUG] AppController: isAuthenticated:', isAuthenticated);
-    console.log('[AUTH-DEBUG] AppController: isGuestUser:', isGuestUser);
     console.log('[AUTH-DEBUG] AppController: state.user:', state.user ? JSON.stringify(state.user, null, 2) : 'null');
 
     if (isAuthenticated && !wasAuthenticated) {
-        console.log('[AUTH-DEBUG] AppController: *** USER LOGIN DETECTED (INCLUDING GUESTS) ***');
+        console.log('[AUTH-DEBUG] AppController: *** USER LOGIN DETECTED ***');
         console.log('[AUTH-DEBUG] AppController: User logged in, redirecting to dashboard');
         // User just logged in - redirect to dashboard IMMEDIATELY
         window.location.hash = 'dashboard';
 
-        // CRITICAL: Ensure dashboard data is loaded after navigation for ALL users (including guests)
+        // Ensure dashboard data is loaded after successful login.
         console.log('[AUTH-DEBUG] AppController: Triggering dashboard data load after login');
         updateDashboardStats();
         console.log('[AUTH-DEBUG] AppController: Dashboard data loaded successfully after login');
@@ -507,44 +438,19 @@ function handleAuthStateChange(state: any): void {
         console.log('[AUTH-DEBUG] AppController: Login navigation completed in', loginNavTime.toFixed(2), 'ms');
     } else if (!isAuthenticated && wasAuthenticated) {
         console.log('[AUTH-DEBUG] AppController: *** USER LOGOUT DETECTED ***');
-        console.log('[AUTH-DEBUG] AppController: User logged out, staying on dashboard');
+        console.log('[AUTH-DEBUG] AppController: User logged out, returning to login');
 
-        // Clear user info display
         const userInfo = document.getElementById('user-info');
         if (userInfo) userInfo.innerHTML = '';
 
-        // Reload dashboard for unauthenticated state
-        updateDashboardStats();
-        console.log('[AUTH-DEBUG] AppController: Dashboard reloaded for unauthenticated user');
-        updateDashboardWelcome();
+        window.location.hash = 'login';
         const logoutNavTime = performance.now() - changeStartTime;
         console.log('[AUTH-DEBUG] AppController: Logout navigation completed in', logoutNavTime.toFixed(2), 'ms');
     } else if (isAuthenticated && wasAuthenticated) {
-        // Ensure we're on the dashboard when authenticated (including guest users)
-        console.log('[AUTH-DEBUG] AppController: User authenticated, ensuring dashboard navigation');
-        if (window.location.hash !== '#dashboard' && window.location.hash !== 'dashboard') {
-            console.log('[AUTH-DEBUG] AppController: Hash not dashboard, navigating to dashboard');
-            window.location.hash = 'dashboard';
-        } else {
-            console.log('[AUTH-DEBUG] AppController: Already on dashboard, ensuring data is loaded');
-            // Even if on dashboard, ensure data is loaded for guest users
-            if (isGuestUser) {
-                updateDashboardStats().then(() => {
-                    console.log('[AUTH-DEBUG] AppController: Guest dashboard data refreshed');
-                }).catch((error) => {
-                    console.error('[AUTH-DEBUG] AppController: Failed to refresh guest dashboard data:', error);
-                });
-            }
-        }
+        // Preserve the current protected page during ordinary auth-state updates.
     } else {
         console.log('[AUTH-DEBUG] AppController: No authentication transition needed');
     }
-
-    // Update UI based on state changes (loading is handled in updateAuthUI)
-    const uiUpdateStartTime = performance.now();
-    updateAuthUI();
-    const uiUpdateTime = performance.now() - uiUpdateStartTime;
-    console.log('[AUTH-DEBUG] AppController: UI update completed in', uiUpdateTime.toFixed(2), 'ms');
 
     // Handle auth errors
     if (state.error) {

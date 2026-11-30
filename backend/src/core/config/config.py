@@ -96,15 +96,9 @@ class Config:
     # Redis Configuration
     REDIS_URL: Optional[str] = os.getenv("REDIS_URL")
 
-    # Guest User Configuration
-    GUEST_EMAIL_DOMAIN: str = os.getenv("GUEST_EMAIL_DOMAIN", "guest.local")
 
 
 
-    # Login Bypass Configuration
-    LOGIN_BYPASS_ENABLED: bool = os.getenv("LOGIN_BYPASS_ENABLED", "false").lower() == "true"
-    LOGIN_BYPASS_USERNAME: str = os.getenv("LOGIN_BYPASS_USERNAME", "bypass_user")
-    LOGIN_BYPASS_ROLE: str = os.getenv("LOGIN_BYPASS_ROLE", "admin")
 
     # Login Rate Limiting Configuration
     ENABLE_LOGIN_RATE_LIMITING: bool = os.getenv("ENABLE_LOGIN_RATE_LIMITING", "false").lower() == "true"
@@ -161,8 +155,6 @@ class Config:
         if not self.is_production:
             return
 
-        if self.LOGIN_BYPASS_ENABLED:
-            raise ValueError("LOGIN_BYPASS_ENABLED must be false in production")
 
         if not self.CORS_ORIGINS:
             raise ValueError("CORS_ORIGINS must contain explicit HTTPS origins in production")

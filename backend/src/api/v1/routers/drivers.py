@@ -3,7 +3,7 @@ Drivers router for transport management endpoints.
 
 This module provides FastAPI routes for managing school bus drivers and their
 associated transport information. It handles CRUD operations for drivers,
-retrieval of driver information, guest access, and legacy CSV data access.
+retrieval of driver information and legacy CSV data access.
 
 Endpoints:
 - GET /drivers/: List all drivers with pagination
@@ -11,7 +11,6 @@ Endpoints:
 - POST /drivers/: Create a new driver
 - PUT /drivers/{driver_name}: Update an existing driver
 - GET /drivers/{driver_name}/info: Get detailed driver information
-- GET /drivers/guest/: Guest-accessible endpoint to view driver data (limited info)
 
 All endpoints support the transport management features including driver
 assignment, vehicle tracking, and student transport coordination.
@@ -140,52 +139,3 @@ async def get_driver_info(driver_name: str, db: AsyncSession = Depends(get_db)) 
         HTTPException: If driver not found in database or query fails
     """
     return await DriverService.get_driver_info(db, driver_name)
-
-@router.get("/guest/", response_model=DriverResponse)
-async def get_guest_drivers(
-    current_user = Depends(get_current_active_user_from_any_source),
-    db: AsyncSession = Depends(get_db),
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=200)
-) -> DriverResponse:
-    """Retrieve limited driver information for guest users.
-
-    Provides basic driver information for guest users with restricted data access.
-    Only shows essential information like name, route, and status. Sensitive
-    information like contact details and license numbers is excluded.
-
-    Args:
-        current_user: Currently authenticated user (including guests)
-        db: Database session dependency
-        skip: Number of records to skip (pagination)
-        limit: Maximum number of records to return (pagination)
-
-    Returns:
-        DriverResponse: Object containing list of drivers with limited info and total count
-
-    Raises:
-        HTTPException: If database query fails
-    """
-    try:
-        # Get all drivers from database
-        result = await DriverService.get_all_drivers(db, skip=skip, limit=limit)
-
-        # Filter out sensitive information for guest users
-        guest_drivers = []
-        for driver in result.drivers:
-            # Create a limited driver object for guests
-            guest_driver = Driver(
-                id=driver.id,
-                name=driver.name,
-                route=driver.route,
-                status=driver.status,
-                total_students=driver.total_students,
-                # Exclude sensitive fields: contact_number, license_number, vehicle_number
-                # Only show basic information
-            )
-            guest_drivers.append(guest_driver)
-
-        return DriverResponse(drivers=guest_drivers, total_count=result.total_count)
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error retrieving guest driver data: {str(e)}")
