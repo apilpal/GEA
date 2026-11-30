@@ -191,16 +191,11 @@ export class ProfileComponent extends BaseComponent {
             return new Date(dateStr).toLocaleDateString();
         };
 
-        // Check if this is a bypass user
-        const isBypassUser = (profile as any).is_bypass_user;
-        const bypassIndicator = isBypassUser ? 
-            '<span class="bypass-indicator" title="Development/Testing Mode">⚠️ BYPASS USER</span>' : '';
 
         displayDiv.innerHTML = `
             <span class="info-label">Username:</span>
             <span class="info-value">
                 ${escapeHtml(profile.username)}
-                ${bypassIndicator}
             </span>
 
             <span class="info-label">Email:</span>

@@ -42,8 +42,6 @@ interface AuthContextValue {
     refreshAuth: () => Promise<void>;
     /** Function to clear the current error. */
     clearError: () => void;
-    /** Function to log in using bypass authentication (development/testing only). */
-    loginWithBypass: () => Promise<void>;
 }
 
 /**
@@ -131,36 +129,6 @@ class AuthContext {
         console.log('[AUTH-DEBUG] AuthContext: Starting initialization at', new Date().toISOString());
         this.setState({ isLoading: true, error: null });
 
-        // Check if login bypass is enabled via environment variable
-        const enableLoginBypass = (import.meta.env as any)?.VITE_ENABLE_LOGIN_BYPASS === 'true';
-        console.log('[AUTH-DEBUG] AuthContext: Login bypass enabled:', enableLoginBypass);
-
-        // If login bypass is enabled, use it
-        if (enableLoginBypass) {
-            console.log('[AUTH-DEBUG] AuthContext: Login bypass enabled, attempting bypass login');
-            try {
-                const { authService } = await import('../../services/auth-service');
-                const bypassResponse = await authService.loginWithBypass();
-                
-                if (bypassResponse.data) {
-                    console.log('[AUTH-DEBUG] AuthContext: Bypass login successful');
-                    this.setState({
-                        user: bypassResponse.data,
-                        isAuthenticated: true,
-                        isLoading: false,
-                        error: null
-                    });
-                    return;
-                } else {
-                    console.log('[AUTH-DEBUG] AuthContext: Bypass login failed, falling back to regular authentication');
-                }
-            } catch (error) {
-                console.error('[AUTH-DEBUG] AuthContext: Bypass login error:', error);
-                // Continue with regular authentication on error
-            }
-        }
-
-        // Regular authentication flow (no guest access)
         try {
             console.log('[AUTH-DEBUG] AuthContext: Checking for existing authenticated user');
             const { authService } = await import('../../services/auth-service');
@@ -362,60 +330,6 @@ class AuthContext {
         this.setState({ error: null });
     }
 
-    /**
-     * Log in using bypass authentication (development/testing only).
-     * @returns {Promise<void>} Resolves when bypass login is successful.
-     * @throws {Error} When bypass login fails.
-     */
-    async loginWithBypass(): Promise<void> {
-        const bypassStartTime = performance.now();
-        console.log('[AUTH-DEBUG] AuthContext: Bypass login process started at', new Date().toISOString());
-
-        this.setState({ isLoading: true, error: null });
-
-        try {
-            const { authService } = await import('../../services/auth-service');
-
-            console.log('[AUTH-DEBUG] AuthContext: Calling authService.loginWithBypass()');
-            const bypassServiceStartTime = performance.now();
-            const response = await authService.loginWithBypass();
-            const bypassServiceTime = performance.now() - bypassServiceStartTime;
-            console.log('[AUTH-DEBUG] AuthService bypass login completed in', bypassServiceTime.toFixed(2), 'ms');
-
-            if (response.error) {
-                console.log('[AUTH-DEBUG] AuthContext: Bypass login failed with error:', response.error);
-                const stateUpdateStartTime = performance.now();
-                this.setState({
-                    isLoading: false,
-                    error: response.error
-                });
-                const stateUpdateTime = performance.now() - stateUpdateStartTime;
-                console.log('[AUTH-DEBUG] AuthContext: Bypass login error state update completed in', stateUpdateTime.toFixed(2), 'ms');
-                throw new Error(response.error);
-            }
-
-            if (response.data) {
-                console.log('[AUTH-DEBUG] AuthContext: Bypass login successful, user data received:', response.data.username);
-                const stateUpdateStartTime = performance.now();
-                this.setState({
-                    user: response.data,
-                    isAuthenticated: true,
-                    isLoading: false,
-                    error: null
-                });
-                const stateUpdateTime = performance.now() - stateUpdateStartTime;
-                const totalBypassTime = performance.now() - bypassStartTime;
-                console.log('[AUTH-DEBUG] AuthContext: Bypass login state update completed in', stateUpdateTime.toFixed(2), 'ms');
-                console.log('[AUTH-DEBUG] AuthContext: Total bypass login process completed in', totalBypassTime.toFixed(2), 'ms');
-            }
-        } catch (error) {
-            this.setState({
-                isLoading: false,
-                error: error instanceof Error ? error.message : 'Bypass login failed'
-            });
-            throw error;
-        }
-    }
 
     /**
      * Check if the current user has a specific role.
@@ -465,8 +379,7 @@ export function useAuth(): AuthContextValue {
         login: authContext.login.bind(authContext),
         logout: authContext.logout.bind(authContext),
         refreshAuth: authContext.refreshAuth.bind(authContext),
-        clearError: authContext.clearError.bind(authContext),
-        loginWithBypass: authContext.loginWithBypass.bind(authContext)
+        clearError: authContext.clearError.bind(authContext)
     };
 }
 

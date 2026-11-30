@@ -63,7 +63,6 @@ class TokenClaims:
     device_id: str  # device fingerprint
     session_id: str  # session identifier
     role: str  # user role
-    is_guest: bool = False
 
 @dataclass
 class TokenPair:
@@ -304,8 +303,7 @@ class JWTService:
             return now + timedelta(days=config.REFRESH_TOKEN_EXPIRE_DAYS)
 
     def _create_claims(self, username: str, token_type: TokenType,
-                      device_id: str, session_id: str, role: str,
-                      is_guest: bool = False) -> TokenClaims:
+                      device_id: str, session_id: str, role: str) -> TokenClaims:
         """Create enhanced token claims."""
         now = datetime.now(timezone.utc)
         return TokenClaims(
@@ -317,7 +315,6 @@ class JWTService:
             device_id=device_id,
             session_id=session_id,
             role=role,
-            is_guest=is_guest
         )
 
     def _claims_to_dict(self, claims: TokenClaims) -> Dict[str, Any]:
@@ -330,16 +327,15 @@ class JWTService:
             "jti": claims.jti,
             "device_id": claims.device_id,
             "session_id": claims.session_id,
-            "role": claims.role,
-            "is_guest": claims.is_guest
+            "role": claims.role
         }
 
     def create_token_pair(self, username: str, device_id: str,
-                         session_id: str, role: str, is_guest: bool = False) -> TokenPair:
+                         session_id: str, role: str) -> TokenPair:
         """Create access and refresh token pair."""
         # Create claims for both tokens
-        access_claims = self._create_claims(username, TokenType.ACCESS, device_id, session_id, role, is_guest)
-        refresh_claims = self._create_claims(username, TokenType.REFRESH, device_id, session_id, role, is_guest)
+        access_claims = self._create_claims(username, TokenType.ACCESS, device_id, session_id, role)
+        refresh_claims = self._create_claims(username, TokenType.REFRESH, device_id, session_id, role)
 
         # Convert to dictionaries
         access_payload = self._claims_to_dict(access_claims)
@@ -384,8 +380,7 @@ class JWTService:
                 jti=payload["jti"],
                 device_id=payload["device_id"],
                 session_id=payload["session_id"],
-                role=payload["role"],
-                is_guest=payload.get("is_guest", False)
+                role=payload["role"]
             )
 
             # Check if token is expired

@@ -145,98 +145,6 @@ async def login(
 
     return TokenResponse(access_token=access_token, user=user_data)
 
-@router.post("/bypass-login", response_model=TokenResponse)
-async def bypass_login(
-    response: Response,
-    db: AsyncSession = Depends(get_db)
-) -> TokenResponse:
-    """Login bypass endpoint for development and testing.
-    
-    This endpoint provides administrative access without password validation
-    when login bypass is enabled in the configuration. It should be used
-    only in development/testing environments and never in production.
-    
-    Args:
-        response (Response): FastAPI response object for cookie setting
-        db (AsyncSession): Database session dependency
-    
-    Returns:
-        TokenResponse: Contains the access token for bypass user
-    
-    Raises:
-        HTTPException: If bypass login is disabled or an error occurs
-    """
-    # Check if bypass login is enabled
-    if not config.LOGIN_BYPASS_ENABLED:
-        logger.warning(f"Login bypass attempt when disabled")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Login bypass is disabled"
-        )
-    
-    try:
-        # Create bypass user data
-        bypass_username = config.LOGIN_BYPASS_USERNAME
-        bypass_role = config.LOGIN_BYPASS_ROLE
-        
-        # Log bypass login attempt for security audit
-        logger.warning(f"LOGIN BYPASS USED: {bypass_username} with role {bypass_role}")
-        
-        # Generate device fingerprint and session ID for audit
-        device_id = "bypass_device"
-        session_id = secrets.token_urlsafe(32)
-        
-        # Create enhanced token pair using JWT service
-        token_pair = jwt_service.create_token_pair(
-            username=bypass_username,
-            device_id=device_id,
-            session_id=session_id,
-            role=bypass_role,
-            is_guest=False
-        )
-        
-        # Set HttpOnly cookies according to security policy
-        response.set_cookie(
-            key="refresh_token",
-            value=token_pair.refresh_token,
-            httponly=True,
-            max_age=7 * 24 * 60 * 60,  # 7 days
-            expires=None,
-            path="/",
-            secure=config.is_production,  # Secure in production
-            samesite="strict"  # Strict for enhanced security
-        )
-        
-        # Log successful bypass login for audit trail
-        await jwt_service.audit_logger.log_login(
-            db, bypass_username, device_id, "127.0.0.1", True, "login_bypass_used"
-        )
-        
-        # Create user profile data with current timestamp
-        current_time = datetime.utcnow()
-        user_data = User(
-            username=bypass_username,
-            email=f"{bypass_username}@bypass.local",
-            role=UserRole(bypass_role),
-            is_active=True,
-            is_bypass_user=True,
-            created_at=current_time,
-            updated_at=current_time
-        )
-        
-        return TokenResponse(
-            access_token=token_pair.access_token,
-            token_type="bearer",
-            user=user_data
-        )
-        
-    except Exception as e:
-        logger.error(f"Bypass login error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Bypass login failed"
-        )
-
 @router.post("/logout")
 async def logout(
     response: Response,
@@ -508,7 +416,6 @@ async def refresh_access_token(
         device_id=device_id,
         session_id=session_id,
         role=role,
-        is_guest=getattr(user, 'is_guest', False)
     )
 
     # Blacklist old refresh token for security
@@ -698,7 +605,6 @@ async def enhanced_login(
         device_id=device_id,
         session_id=session_id,
         role=role,
-        is_guest=getattr(user, 'is_guest', False)
     )
 
     # Log successful login

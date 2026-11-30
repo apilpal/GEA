@@ -29,8 +29,6 @@ interface ImportMetaEnv {
     readonly VITE_CDN_BASE_URL?: string;
     readonly VITE_API_RATE_LIMIT?: string;
     readonly VITE_API_RATE_WINDOW?: string;
-    readonly VITE_ENABLE_LOGIN_BYPASS?: string;
-    readonly VITE_LOGIN_BYPASS_USER?: string;
 }
 
 interface ImportMeta {
@@ -81,9 +79,6 @@ interface AppConfig {
     apiRateLimit: number;
     apiRateWindow: number;
 
-    // Authentication Bypass
-    enableLoginBypass: boolean;
-    loginBypassUser: string;
 }
 
 class Config implements AppConfig {
@@ -130,9 +125,6 @@ class Config implements AppConfig {
     apiRateLimit: number;
     apiRateWindow: number;
 
-    // Authentication Bypass
-    enableLoginBypass: boolean;
-    loginBypassUser: string;
 
     constructor() {
         // API Configuration
@@ -178,9 +170,6 @@ class Config implements AppConfig {
         this.apiRateLimit = this.getEnvVarNumber('VITE_API_RATE_LIMIT', 100);
         this.apiRateWindow = this.getEnvVarNumber('VITE_API_RATE_WINDOW', 60000);
 
-        // Authentication Bypass
-        this.enableLoginBypass = this.getEnvVarBoolean('VITE_ENABLE_LOGIN_BYPASS', false);
-        this.loginBypassUser = this.getEnvVar('VITE_LOGIN_BYPASS_USER', 'admin');
 
         this.validateConfig();
     }

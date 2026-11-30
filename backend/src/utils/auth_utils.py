@@ -348,19 +348,12 @@ async def get_current_user_from_any_source(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Check if this is a guest user from the JWT token
-    is_guest_from_token = payload.get('is_guest', False)
-    guest_token_from_token = payload.get('guest_id')
-
     return User(
         id=user.id,
         username=user.username,
         email=user.email,
         role=UserRole(user.role),
         is_active=user.is_active,
-        is_guest=getattr(user, 'is_guest', False) or is_guest_from_token,  # Check both DB and JWT token
-        guest_token=getattr(user, 'guest_token', None) or guest_token_from_token,
-        expires_at=getattr(user, 'expires_at', None),
         created_at=user.created_at,
         updated_at=user.updated_at
     )
@@ -474,8 +467,7 @@ async def get_current_user_optional(
     """Extract and validate the current user from JWT token, returning None if no valid token.
 
     This function attempts to authenticate a user but doesn't raise an exception if no
-    valid authentication is found. Used for endpoints that support both authenticated
-    and guest users.
+    valid authentication is found. Used by endpoints where authentication is optional.
 
     Args:
         credentials (HTTPAuthorizationCredentials): Bearer token from request header
@@ -489,30 +481,3 @@ async def get_current_user_optional(
     except HTTPException:
         # Return None instead of raising exception for optional authentication
         return None
-
-def check_guest_permissions(allowed_permissions: list[str]):
-    """Create a FastAPI dependency function for guest user permission checking.
-
-    Returns a dependency function that can be used to restrict endpoint access
-    to guest users with specific permissions.
-
-    Args:
-        allowed_permissions (list[str]): List of permissions that are allowed for guests
-
-    Returns:
-        Callable: FastAPI dependency function for guest permission checking
-
-    Example:
-        app.get("/guest-dashboard", dependencies=[Depends(require_guest_dashboard)])
-    """
-    async def guest_permission_checker(current_user: User = Depends(get_current_active_user)):
-        if not getattr(current_user, 'is_guest', False):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="This endpoint requires guest access"
-            )
-        return current_user
-    return guest_permission_checker
-
-# Guest permission dependencies
-require_guest_dashboard = check_guest_permissions(["dashboard:read"])

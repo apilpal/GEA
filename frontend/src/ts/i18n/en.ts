@@ -80,7 +80,6 @@ export const STRINGS = {
         rememberMe: 'Remember me',
         forgotPassword: 'Forgot password?',
         signInWithGoogle: 'Sign in with Google',
-        signInWithGuest: 'Continue as Guest',
 
         // Registration
         signUp: 'Sign Up',
