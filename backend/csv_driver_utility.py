@@ -102,13 +102,33 @@ class DriverCSVUtility:
         # Clean vehicle number
         vehicle_number = row.get('vehicle_number', '').strip()
         if vehicle_number:
-            cleaned_data['vehicle_number'] = vehicle_number.upper()
+            cleaned_data['vehicle_number'] = ''.join(
+                c for c in vehicle_number.upper() if c.isalnum()
+            )
 
         # Clean contact number
         contact_number = row.get('contact_number', '').strip()
         if contact_number:
-            # Remove spaces, dashes, and parentheses
-            contact_number = ''.join(c for c in contact_number if c.isdigit() or c == '+')
+            # Remove extensions before normalizing the phone number.
+            import re
+            contact_number = re.split(
+                r'\s*(?:ext\.?|extension)\s*',
+                contact_number,
+                maxsplit=1,
+                flags=re.IGNORECASE
+            )[0]
+
+            # Normalize formatting and apply India's country code to 10-digit numbers.
+            has_country_prefix = contact_number.startswith('+')
+            digits = ''.join(c for c in contact_number if c.isdigit())
+
+            if len(digits) == 10 and not has_country_prefix:
+                contact_number = '+91' + digits
+            elif digits:
+                contact_number = ('+' if has_country_prefix else '') + digits
+            else:
+                contact_number = ''
+
             if contact_number:
                 cleaned_data['contact_number'] = contact_number
 
@@ -233,36 +253,37 @@ class DriverCSVUtility:
 
         try:
             for driver_data in sample_drivers:
-                try:
-                    # Check if driver already exists
-                    existing = await db.execute(
-                        select(DBDriver).where(DBDriver.name == driver_data['name'])
+                existing = await db.execute(
+                    select(DBDriver).where(DBDriver.name == driver_data['name'])
+                )
+                if existing.scalars().first():
+                    logger.info(
+                        f"Driver '{driver_data['name']}' already exists, skipping..."
                     )
-                    if existing.scalars().first():
-                        logger.info(f"Driver '{driver_data['name']}' already exists, skipping...")
-                        continue
+                    continue
 
-                    # Add timestamps
-                    current_time = int(time.time())
-                    driver_data['created_at'] = current_time
-                    driver_data['updated_at'] = current_time
+                current_time = int(time.time())
+                driver_data['created_at'] = current_time
+                driver_data['updated_at'] = current_time
 
-                    # Create driver
-                    db_driver = DBDriver(**driver_data)
-                    db.add(db_driver)
-                    success_count += 1
-
-                except Exception as e:
-                    logger.error(f"Error creating driver '{driver_data['name']}': {str(e)}")
-                    error_count += 1
+                db_driver = DBDriver(**driver_data)
+                db.add(db_driver)
+                success_count += 1
 
             await db.commit()
-            logger.info(f"Sample data loading complete: {success_count} success, {error_count} errors")
+            logger.info(
+                f"Sample data loading complete: {success_count} success, "
+                f"{error_count} errors"
+            )
 
         except Exception as e:
             await db.rollback()
             logger.error(f"Transaction failed: {str(e)}")
-            raise
+            return {
+                'success': False,
+                'success_count': 0,
+                'error_count': max(error_count, 1)
+            }
 
         return {
             'success': error_count == 0,
@@ -323,7 +344,7 @@ class DriverCSVUtility:
         return {
             'success': len(errors) == 0,
             'file_path': str(file_path),
-            'records_processed': len(records),
+            'records_processed': len(records) + len(errors),
             'success_count': success_count,
             'duplicate_count': duplicate_count,
             'error_count': len(errors),

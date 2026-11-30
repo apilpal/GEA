@@ -25,6 +25,7 @@ from sqlalchemy import select
 from typing import List
 import os
 import csv
+import time
 from src.core.models import Driver, DriverResponse, CreateDriverRequest, UpdateDriverRequest, DBDriver
 
 class DriverService:
@@ -80,6 +81,8 @@ class DriverService:
                     status=db_driver.status,
                     vehicle_number=db_driver.vehicle_number,
                     contact_number=db_driver.contact_number,
+                    license_number=db_driver.license_number,
+                    experience_years=db_driver.experience_years,
                     total_students=student_count
                 )
                 drivers.append(driver)
@@ -160,6 +163,8 @@ class DriverService:
                 status=driver.status,
                 vehicle_number=driver.vehicle_number,
                 contact_number=driver.contact_number,
+                license_number=driver.license_number,
+                experience_years=driver.experience_years,
                 created_at=current_time,
                 updated_at=current_time
             )
@@ -173,6 +178,8 @@ class DriverService:
                 status=db_driver.status,
                 vehicle_number=db_driver.vehicle_number,
                 contact_number=db_driver.contact_number,
+                license_number=db_driver.license_number,
+                experience_years=db_driver.experience_years,
                 total_students=0  # Will be calculated later
             )
         except HTTPException:
@@ -210,7 +217,6 @@ class DriverService:
 
             if not db_driver:
                 # Create driver if it doesn't exist
-                import time
                 current_time = int(time.time())
                 db_driver = DBDriver(name=driver_name, created_at=current_time, updated_at=current_time)
                 db.add(db_driver)
@@ -238,6 +244,8 @@ class DriverService:
                 status=db_driver.status,
                 vehicle_number=db_driver.vehicle_number,
                 contact_number=db_driver.contact_number,
+                license_number=db_driver.license_number,
+                experience_years=db_driver.experience_years,
                 total_students=student_count
             )
         except Exception as e:
