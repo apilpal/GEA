@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException, status
 
-from core.models.models import DBUser, UserRole, CreateUserRequest, User
+from src.core.models.models import DBUser, UserRole, CreateUserRequest, User
 from .auth_utils import hash_password, get_user_by_username_or_email
 
 class UserCreationError(Exception):
@@ -76,6 +76,8 @@ async def create_user(
             updated_at=db_user.updated_at
         )
 
+    except UserValidationError:
+        raise
     except Exception as e:
         await db.rollback()
         raise UserCreationError(f"Failed to create user {user_data.username}: {str(e)}")

@@ -22,37 +22,23 @@ database backends without code changes, supporting both development
 and production deployments.
 """
 
-import pytest
 import asyncio
 import os
-import tempfile
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import NullPool
-from models import Base, DBStudent, DBDriver, DATABASE_URL
-import sqlite3
+import time
+
 import pytest
-import asyncio
-import os
-import tempfile
+import pytest_asyncio
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import NullPool
-from models import Base, DBStudent, DBDriver, DATABASE_URL
-import sqlite3
+from sqlalchemy.pool import NullPool, StaticPool
+from src.core.models.models import Base, DBStudent, DBDriver
 
 # Test database URLs - use separate test databases
 TEST_POSTGRES_URL = os.getenv("TEST_DATABASE_URL", "postgresql+asyncpg://test_user:test_password@localhost:5432/test_students_db")
 TEST_SQLITE_URL = "sqlite+aiosqlite:///:memory:"
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture
 async def postgres_engine():
     """Create a PostgreSQL test database engine"""
     engine = create_async_engine(
@@ -73,12 +59,12 @@ async def postgres_engine():
 
     await engine.dispose()
 
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture
 async def sqlite_engine():
     """Create a SQLite test database engine"""
     engine = create_async_engine(
         TEST_SQLITE_URL,
-        poolclass=NullPool,
+        poolclass=StaticPool,
         echo=False,
     )
 
@@ -90,7 +76,7 @@ async def sqlite_engine():
 
     await engine.dispose()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def postgres_session(postgres_engine):
     """Create a PostgreSQL test database session"""
     SessionLocal = sessionmaker(
@@ -104,7 +90,7 @@ async def postgres_session(postgres_engine):
 
     await session.close()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def sqlite_session(sqlite_engine):
     """Create a SQLite test database session"""
     SessionLocal = sessionmaker(
@@ -118,11 +104,13 @@ async def sqlite_session(sqlite_engine):
 
     await session.close()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def sample_students_postgres(postgres_session):
     """Create sample students for PostgreSQL testing"""
     students = [
         DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             route="I",
             name="John Doe",
             father_name="Father Doe",
@@ -133,6 +121,8 @@ async def sample_students_postgres(postgres_session):
             status="active"
         ),
         DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             route="II",
             name="Jane Smith",
             father_name="Father Smith",
@@ -159,11 +149,13 @@ async def sample_students_postgres(postgres_session):
         await postgres_session.delete(student)
     await postgres_session.commit()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def sample_students_sqlite(sqlite_session):
     """Create sample students for SQLite testing"""
     students = [
         DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             route="I",
             name="Alice Johnson",
             father_name="Father Johnson",
@@ -174,6 +166,8 @@ async def sample_students_sqlite(sqlite_session):
             status="active"
         ),
         DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             route="II",
             name="Bob Wilson",
             father_name="Father Wilson",
@@ -214,7 +208,7 @@ class TestDualDatabaseSetup:
         Ensures that the PostgreSQL test database is accessible
         and can execute basic queries.
         """
-        result = await postgres_session.execute("SELECT 1 as test_value")
+        result = await postgres_session.execute(text("SELECT 1 as test_value"))
         row = result.fetchone()
         assert row[0] == 1
 
@@ -225,7 +219,7 @@ class TestDualDatabaseSetup:
         Verifies that the in-memory SQLite database is functional
         and can execute basic queries.
         """
-        result = await sqlite_session.execute("SELECT 1 as test_value")
+        result = await sqlite_session.execute(text("SELECT 1 as test_value"))
         row = result.fetchone()
         assert row[0] == 1
 
@@ -237,12 +231,12 @@ class TestDualDatabaseSetup:
         to the PostgreSQL test database.
         """
         # Check if students table exists
-        result = await postgres_session.execute("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'students')")
+        result = await postgres_session.execute(text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'students')"))
         exists = result.scalar()
         assert exists == True
 
         # Check if drivers table exists
-        result = await postgres_session.execute("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'drivers')")
+        result = await postgres_session.execute(text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'drivers')"))
         exists = result.scalar()
         assert exists == True
 
@@ -254,11 +248,11 @@ class TestDualDatabaseSetup:
         SQLite in-memory database.
         """
         # Check if tables exist using SQLite pragma
-        result = await sqlite_session.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='students'")
+        result = await sqlite_session.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='students'"))
         table = result.fetchone()
         assert table is not None
 
-        result = await sqlite_session.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='drivers'")
+        result = await sqlite_session.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='drivers'"))
         table = result.fetchone()
         assert table is not None
 
@@ -277,6 +271,8 @@ class TestCrossDatabaseOperations:
         with proper timestamp management and ID generation.
         """
         student = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             route="Test Route",
             name="Test Student PG",
             father_name="Test Father",
@@ -308,6 +304,8 @@ class TestCrossDatabaseOperations:
         maintaining consistency across database backends.
         """
         student = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             route="Test Route",
             name="Test Student SQLite",
             father_name="Test Father",
@@ -332,7 +330,7 @@ class TestCrossDatabaseOperations:
     @pytest.mark.asyncio
     async def test_read_students_postgres(self, postgres_session, sample_students_postgres):
         """Test reading students from PostgreSQL"""
-        result = await postgres_session.execute(postgres_session.query(DBStudent))
+        result = await postgres_session.execute(select(DBStudent))
         students = result.scalars().all()
 
         assert len(students) >= 2
@@ -343,7 +341,7 @@ class TestCrossDatabaseOperations:
     @pytest.mark.asyncio
     async def test_read_students_sqlite(self, sqlite_session, sample_students_sqlite):
         """Test reading students from SQLite"""
-        result = await sqlite_session.execute(sqlite_session.query(DBStudent))
+        result = await sqlite_session.execute(select(DBStudent))
         students = result.scalars().all()
 
         assert len(students) >= 2
@@ -359,6 +357,8 @@ class TestDatabaseSpecificFeatures:
         """Test PostgreSQL-specific constraints"""
         # Test unique mobile constraint
         student1 = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="Student 1",
             mobile="9998887777",
             father_name="Father 1",
@@ -369,6 +369,8 @@ class TestDatabaseSpecificFeatures:
         await postgres_session.commit()
 
         student2 = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="Student 2",
             mobile="9998887777",  # Same mobile
             father_name="Father 2",
@@ -389,6 +391,8 @@ class TestDatabaseSpecificFeatures:
         """Test SQLite-specific features"""
         # SQLite handles constraints differently, but basic operations should work
         student = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="SQLite Student",
             mobile="7778889999",
             father_name="SQLite Father",
@@ -413,6 +417,8 @@ class TestDataSynchronization:
         """Test that data can be synchronized between databases"""
         # Create a student in PostgreSQL
         pg_student = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="Sync Test Student",
             father_name="Sync Father",
             mobile="6667778888",
@@ -426,6 +432,8 @@ class TestDataSynchronization:
 
         # Create same student in SQLite (simulating sync)
         sqlite_student = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name=pg_student.name,
             father_name=pg_student.father_name,
             mobile=pg_student.mobile,
@@ -460,6 +468,8 @@ class TestMigrationCompatibility:
         """Test migration compatibility with PostgreSQL"""
         # This tests that the current schema works with PostgreSQL
         student = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="Migration Test PG",
             father_name="Migration Father",
             mobile="5556667778",
@@ -473,6 +483,8 @@ class TestMigrationCompatibility:
         # Check that license_number column exists (from migration)
         # This implicitly tests that the migration ran successfully
         driver = DBDriver(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="Migration Test Driver",
             license_number="LIC123456",
             status="active"
@@ -494,6 +506,8 @@ class TestMigrationCompatibility:
         """Test migration compatibility with SQLite"""
         # This tests that the current schema works with SQLite
         student = DBStudent(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="Migration Test SQLite",
             father_name="Migration Father",
             mobile="5556667779",
@@ -506,6 +520,8 @@ class TestMigrationCompatibility:
 
         # Check that license_number column exists (from migration)
         driver = DBDriver(
+            created_at=int(time.time()),
+            updated_at=int(time.time()),
             name="Migration Test Driver SQLite",
             license_number="LIC789012",
             status="active"

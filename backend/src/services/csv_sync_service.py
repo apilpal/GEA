@@ -130,8 +130,9 @@ class CSVSyncer:
         headers_set = set(h.lower() for h in headers)
         errors = []
 
-        # Check for required headers
-        missing_required = self.expected_headers - headers_set
+        # Only the driver name is mandatory; other expected columns are optional.
+        required_headers = {'name'}
+        missing_required = required_headers - headers_set
         if missing_required:
             errors.append(f"Missing required headers: {', '.join(missing_required)}")
 
