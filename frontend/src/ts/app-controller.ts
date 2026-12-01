@@ -1,10 +1,11 @@
 // App controller module for initialization
 
-import { initializeNavigation } from '@/ts/router';
+import { initializeNavigation, navigateToPage } from '@/ts/router';
 import { authContext } from './components/auth/auth-context';
 import { authService } from './services/auth-service';
 import { registerAllComponents } from './components/registry';
 import { escapeHtml } from './utils/escape';
+import { showErrorToast } from './utils/error-handler';
 
 // Register all components using the unified registry system
 // This ensures consistent registration and prevents conflicts
@@ -591,7 +592,16 @@ document.addEventListener('click', (event) => {
             void window.refreshDrivers();
             break;
         case 'generate-reports':
-            void window.generateAllReports();
+            void (async () => {
+                try {
+                    if (!(await authService.isAuthenticated())) return;
+                    await navigateToPage('reports');
+                    await window.generateAllReports();
+                } catch (error) {
+                    console.error('Failed to open reports from dashboard:', error);
+                    showErrorToast('Unable to open reports. Please try again.');
+                }
+            })();
             break;
     }
 });

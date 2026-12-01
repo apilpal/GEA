@@ -135,7 +135,7 @@ const navigationConfig: NavigationConfig = {
  * for menu items and hash changes.
  */
 export function initializeNavigation() {
-    document.querySelectorAll('.menu-item').forEach(item => {
+    document.querySelectorAll('.menu-item[data-page], button[data-page]').forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
             const page = item.getAttribute('data-page');
