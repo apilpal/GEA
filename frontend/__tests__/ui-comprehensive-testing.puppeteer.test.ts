@@ -182,6 +182,54 @@ describe('Comprehensive UI Testing - School Transport Management PWA', () => {
       }
     });
 
+    it('should navigate to Students from the dashboard action', async () => {
+      await page.waitForSelector('#dashboard-page.active', { visible: true });
+      await page.waitForSelector('button[data-page="students"]');
+      await page.click('button[data-page="students"]');
+
+      await page.waitForSelector('#students-page.active', {
+        visible: true,
+        timeout: 10000
+      });
+    });
+
+    it('should navigate to Transport from the dashboard action', async () => {
+      await page.waitForSelector('#dashboard-page.active', { visible: true });
+      await page.waitForSelector('button[data-page="transport"]');
+      await page.click('button[data-page="transport"]');
+
+      await page.waitForSelector('#transport-page.active', {
+        visible: true,
+        timeout: 10000
+      });
+    });
+
+    it('should open Reports and request all three reports', async () => {
+      await page.waitForSelector('#dashboard-page.active', { visible: true });
+
+      const reportPaths = [
+        '/reports/summary',
+        '/reports/driver-student-stats',
+        '/reports/revenue-analysis'
+      ];
+
+      const reportRequests = reportPaths.map(path =>
+        page.waitForRequest(
+          request => new URL(request.url()).pathname.endsWith(path),
+          { timeout: 15000 }
+        )
+      );
+
+      await page.click('button[data-action="generate-reports"]');
+
+      await page.waitForSelector('#reports-page.active', {
+        visible: true,
+        timeout: 10000
+      });
+
+      await Promise.all(reportRequests);
+    });
+
     it('should maintain navigation state and breadcrumbs', async () => {
       // Navigate through multiple pages
       const navigationPath = ['dashboard', 'students', 'reports', 'dashboard'];

@@ -46,7 +46,17 @@ export async function generateAllReports(): Promise<void> {
         const { updateDashboardStats } = await import('./dashboard-manager');
         await updateDashboardStats();
 
-        showToast('Reports updated successfully', 'success');
+        const failedReports = [summaryResponse, statsResponse, revenueResponse]
+            .filter(result =>
+                result.status === 'rejected' ||
+                (result.status === 'fulfilled' && !result.value.data)
+            );
+
+        if (failedReports.length > 0) {
+            showToast('Some reports could not be updated', 'error');
+        } else {
+            showToast('Reports updated successfully', 'success');
+        }
     } catch (error) {
         console.error('Failed to generate reports:', error);
         showToast('Failed to update reports', 'error');
@@ -95,7 +105,7 @@ function updateDriverStudentStats(stats: any) {
 
     if (totalDriversEl) totalDriversEl.textContent = stats.total_drivers || 0;
     if (totalStudentsEl) totalStudentsEl.textContent = stats.total_students || 0;
-    if (avgStudentsEl && totalStudentsEl) totalStudentsEl.textContent = stats.average_students_per_driver || 0;
+    if (avgStudentsEl) avgStudentsEl.textContent = stats.average_students_per_driver ?? 0;
 
     // Update driver stats table
     if (statsTbody && stats.driver_statistics) {
