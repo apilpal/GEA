@@ -54,7 +54,7 @@
 
 ## GitHub issues
 - Reuse existing epics and sub-issues instead of recreating them.
-- Security epics include #71; privacy epic #74; students #75; dashboard #76; transport #77; reports #78; app-wide UX #79.
+- Security epics include #71; privacy epic #74; students #75; dashboard #76; transport #77; reports #78; app-wide UX #79; refactoring #165; testing #173; school setup and administration #183.
 - Link implementation subtasks to the relevant Epic as sub-issues and avoid duplicate titles.
 - Prefer issue bodies with Goal, Work, Done when, Dependencies and Size sections.
 - Do not close or delete issues unless the user explicitly requests it.

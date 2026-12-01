@@ -4,9 +4,18 @@ Nov 28, 2026 · @Apil Pal
 
 49 proposed issues in 7 epics, ordered so the security and privacy gaps found in the code come before the redesign. Sizes: S under a day, M one to three days, L about a week (rough guesses). This is a plan for GitHub issues, not legal advice.
 
-## Progress (29 Nov 2026)
+## Progress (2 Dec 2026)
 
-Done and merged: SEC-1 (safe rendering), SEC-2 (student data by role, backend), SEC-3 (fee data for the office only), SEC-4 (token out of browser storage), SEC-5 (strict content security policy) and SEC-6 (production startup checks). The AI Chat page was removed (#152), which settles finding 9 and UX-7 and leaves PRV-9 to cover only what remains. Open: SEC-7, SEC-8, SEC-9 and the Privacy, Students, Dashboard, Transport, Reports and UX epics. The findings below describe the code as it was when this plan was written; findings 1, 2 (backend), 3, 7 and 9 are now fixed.
+Done and merged: SEC-1 (safe rendering), SEC-2 (student data by role, backend), SEC-3 (fee data for the office only), SEC-4 (token out of browser storage), SEC-5 (strict content security policy), SEC-6 (production startup checks) and SEC-7 (guest access and the public dashboard routes removed). The AI Chat page was removed (#152), which settles finding 9 and UX-7 and leaves PRV-9 to cover only what remains. DSH-5 (dashboard actions connected to workflows, #178) and REF-1 (consolidated refactoring, #168) are also merged. Open: SEC-8, SEC-9 and the Privacy, Students, Dashboard, Transport, Reports and UX epics. The findings below describe the code as it was when this plan was written; findings 1, 2 (backend), 3, 7, 9 and 10 are now fixed.
+
+Epics added after this plan was written:
+
+- Epic H: Documentation (DOC-1).
+- Epic I: Refactoring #165 (REF-1).
+- Epic I: Testing #173 (TST-1 to TST-10: #190 to #195 are TST-1 to TST-6, #174 is TST-7, #179 to #181 are TST-8 to TST-10). Both of these epics carry the letter I in their titles.
+- Epic J: School setup and administration #183 (ADM-1 to ADM-6, #184 to #189): fee structure, monthly invoice generator, academic year and class promotion, holiday calendar, staff accounts and teacher assignments, school settings. Found by checking the code: nothing creates invoices, promotes students, edits holidays, manages staff logins or saves the school name yet.
+
+Only one GitHub workflow is kept (`sec-6-production-safety.yml`). Issues are now created with `gh` (see `CLAUDE.md`).
 
 ## What the code shows today
 
