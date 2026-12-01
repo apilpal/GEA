@@ -1,10 +1,8 @@
 module.exports = {
-  preset: 'jest-puppeteer',
+  testEnvironment: 'jsdom',
 
   // Use ESM preset for better ES module support
 
-  // jest-puppeteer preset provides its own test environment
-  // Don't override with jsdom as it conflicts with puppeteer setup
 
   // Enhanced module resolution
   extensionsToTreatAsEsm: ['.ts'],
@@ -18,7 +16,7 @@ module.exports = {
 
   // Setup files for comprehensive test environment
   setupFilesAfterEnv: [
-    '<rootDir>/jest-puppeteer.setup.js'
+    '<rootDir>/jest.setup.js'
   ],
 
   // Enhanced coverage configuration
