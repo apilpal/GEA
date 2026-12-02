@@ -19,6 +19,8 @@ Short history of what changed. Older entries were removed because they described
 - `CLAUDE.md` and `CONTRIBUTING.md` for contributors.
 
 ### Changed
+- SEC-7 (#163): guest access and the public dashboard routes are removed.
+- CI (#196): only the production-safety workflow (`sec-6-production-safety.yml`) is kept. The manual issue-making, issue-checking and PR-link workflows were removed after they had done their job.
 - SEC-6: in production the server refuses to start if login bypass is on or if `CORS_ORIGINS` is not a list of explicit public HTTPS origins (no wildcard, `null`, `http`, localhost or private addresses). Unknown origins get no CORS answer. A CI workflow and `docs/PRODUCTION-DEPLOYMENT.md` describe the rules. A school running on a LAN address or plain `http` must stay in development mode.
 - SEC-5: strict content security policy. Inline `onclick` handlers, inline `style` attributes and inline `<style>` blocks were moved into TypeScript listeners and CSS files (`frontend/styles/components/`), so the policy has no `unsafe-inline`.
 - SEC-1: server text is escaped before it goes into HTML (one shared `escapeHtml` in `frontend/src/ts/utils/escape.ts`), including toasts, chat, charts and the old driver and student tables.

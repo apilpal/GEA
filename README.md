@@ -67,7 +67,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. In short:
 3. Run the tests that apply to your change.
 4. Open a pull request describing what you changed and why.
 
-Two automatic checks run on pull requests: the production-safety workflow (`.github/workflows/sec-6-production-safety.yml`) and the PR-to-issue link check (`validate-pr-issue-links.yml`). They do not run the full test suites, so please run the tests yourself before opening a pull request.
+One automatic check exists: the production-safety workflow (`.github/workflows/sec-6-production-safety.yml`). It runs on pull requests that touch the frontend or the server settings, and on every push to `main`. It does not run the full test suites, so please run the tests yourself before opening a pull request. Linking a pull request to its issue is done by hand: write `Closes #N` in the description.
 
 ## License
 
