@@ -42,7 +42,6 @@ declare class AuthContext {
     hasAnyRole(roles: string[]): boolean;
     isAdmin(): boolean;
     isTeacherOrAdmin(): boolean;
-    private createGuestUserForBypass;
 }
 declare const authContext: AuthContext;
 export declare function useAuth(): AuthContextValue;

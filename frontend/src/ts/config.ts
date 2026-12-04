@@ -35,6 +35,9 @@ interface ImportMeta {
     readonly env: ImportMetaEnv;
 }
 
+// Vite supplies import.meta.env; Jest may not populate it.
+const env = (import.meta as unknown as { env?: ImportMetaEnv }).env ?? {};
+
 interface AppConfig {
     // API Configuration
     apiBaseUrl: string;
@@ -175,15 +178,15 @@ class Config implements AppConfig {
     }
 
     private getEnvVar(key: string, defaultValue: string): string {
-        return (import.meta.env as any)[key] || defaultValue;
+        return env[key] || defaultValue;
     }
 
     private getEnvVarOptional(key: string): string | undefined {
-        return (import.meta.env as any)[key];
+        return env[key];
     }
 
     private getEnvVarNumber(key: string, defaultValue: number): number {
-        const value = (import.meta.env as any)[key];
+        const value = env[key];
         if (value === undefined) return defaultValue;
 
         const parsed = parseInt(value, 10);
@@ -195,7 +198,7 @@ class Config implements AppConfig {
     }
 
     private getEnvVarBoolean(key: string, defaultValue: boolean): boolean {
-        const value = (import.meta.env as any)[key];
+        const value = env[key];
         if (value === undefined) return defaultValue;
 
         if (value.toLowerCase() === 'true') return true;

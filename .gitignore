@@ -285,3 +285,6 @@ frontend/src/jscookies.txt
 # ========================================
 test-results/
 bypass_test_report.json
+
+# Generated TypeScript compiler output
+/frontend/src/js/

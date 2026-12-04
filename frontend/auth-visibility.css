@@ -17,7 +17,6 @@
 }
 
 .welcome-section { flex-wrap: wrap; }
-.welcome-section [data-demo-data-notice] { flex: 1 0 100%; }
 
 @media (max-width: 768px) {
   .welcome-section {

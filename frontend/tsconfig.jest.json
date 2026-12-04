@@ -4,9 +4,19 @@
     "module": "ES2020",
     "target": "ES2020",
     "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@/components/*": ["src/ts/components/*"],
+      "@/services/*": ["src/ts/services/*"],
+      "@/store/*": ["src/ts/store/*"],
+      "@/utils/*": ["src/ts/utils/*"],
+      "@/scss/*": ["src/scss/*"],
+      "@/types/*": ["src/ts/types/*"]
+    },
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "types": ["jest", "@types/jest", "node"],
+    "types": ["jest", "node", "vite/client"],
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
