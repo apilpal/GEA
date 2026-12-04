@@ -4,21 +4,42 @@ const { TextEncoder, TextDecoder } = require('util');
 // Polyfill TextEncoder and TextDecoder for jsdom
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
+// Expose Jest APIs to tests running as native ESM.
+global.jest = require('@jest/globals').jest;
 
 // Polyfill structuredClone if not available
 if (typeof global.structuredClone === 'undefined') {
   global.structuredClone = (obj) => JSON.parse(JSON.stringify(obj));
 }
 
-// Install canvas package for jsdom canvas support
-const canvas = require('canvas');
-const { createCanvas, loadImage } = canvas;
+// Lightweight canvas mock for jsdom.
+// The test chart checks drawing calls, not native pixel rendering.
+function createMockCanvasContext() {
+  return {
+    fillStyle: '#000',
+    strokeStyle: '#000',
+    lineWidth: 1,
+    textAlign: 'start',
+    clearRect() {},
+    fillRect() {},
+    strokeRect() {},
+    fillText() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    arc() {},
+    closePath() {},
+    fill() {}
+  };
+}
 
-// Mock canvas for jsdom
 global.HTMLCanvasElement.prototype.getContext = function(contextType) {
   if (contextType === '2d') {
-    const canvas = createCanvas(this.width || 800, this.height || 600);
-    return canvas.getContext('2d');
+    if (!this.__mockCanvasContext) {
+      this.__mockCanvasContext = createMockCanvasContext();
+    }
+    return this.__mockCanvasContext;
   }
   return null;
 };
@@ -702,11 +723,7 @@ class MockHTMLElement {
   disconnectedCallback() {}
 }
 
-// Ensure it properly extends the real HTMLElement if available
-if (typeof HTMLElement !== 'undefined') {
-  MockHTMLElement.prototype = Object.create(HTMLElement.prototype);
-}
-
+// Keep the class prototype intact; class prototypes cannot be reassigned.
 global.HTMLElement = MockHTMLElement;
 
 // Mock fetch globally

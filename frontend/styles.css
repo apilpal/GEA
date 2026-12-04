@@ -8875,15 +8875,6 @@ student-profile-card .profile-error .retry-btn:hover {
     }
 
 
-/* SEC-5: demo notice styling migrated from JavaScript inline styles. */
-.demo-data-notice {
-    margin-top: .75rem;
-    padding: .65rem 1rem;
-    border-radius: .5rem;
-    background: #eef2ff;
-    color: #3730a3;
-}
-
 /* SEC-5: attendance status colors without inline style attributes. */
 .att-count-present { color: var(--color-success, #16a34a); }
 .att-count-absent { color: var(--color-danger, #dc2626); }

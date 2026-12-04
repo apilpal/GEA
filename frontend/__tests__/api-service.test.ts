@@ -1,432 +1,302 @@
-// Unit tests for API service
 import { apiService } from '../src/ts/services/api-service';
 
-/**
- * Comprehensive test suite for the API service functionality.
- * Tests all HTTP methods, error handling, configuration, and edge cases.
- */
+type ResponseOptions = {
+    ok?: boolean;
+    status?: number;
+    statusText?: string;
+    contentType?: string;
+};
+
+function mockResponse(payload: unknown, options: ResponseOptions = {}) {
+    const {
+        ok = true,
+        status = 200,
+        statusText = 'OK',
+        contentType = 'application/json'
+    } = options;
+
+    return {
+        ok,
+        status,
+        statusText,
+        headers: {
+            get: jest.fn((name: string) =>
+                name.toLowerCase() === 'content-type' ? contentType : null
+            )
+        },
+        json: jest.fn().mockResolvedValue(payload),
+        text: jest.fn().mockResolvedValue(
+            typeof payload === 'string' ? payload : JSON.stringify(payload)
+        )
+    };
+}
+
+const fetchMock = () => global.fetch as jest.Mock;
+
 describe('API Service', () => {
     const originalFetch = global.fetch;
 
     beforeEach(() => {
-        // Reset fetch mock
-        (global.fetch as jest.Mock).mockClear();
+        global.fetch = jest.fn() as unknown as typeof fetch;
         jest.clearAllMocks();
     });
 
     afterEach(() => {
-        // Restore original fetch
         global.fetch = originalFetch;
     });
 
-    /**
-     * Test suite for GET request functionality.
-     * Covers successful requests, query parameters, and error cases.
-     */
     describe('GET requests', () => {
-        /** Test successful GET request with proper response handling. */
-        test('should make successful GET request', async () => {
-            const mockResponse = { data: 'test', status: 200 };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                status: 200,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('returns data and status for a successful request', async () => {
+            const payload = { students: [{ id: 1 }] };
+            fetchMock().mockResolvedValueOnce(mockResponse(payload));
 
-            const result = await apiService.get('/test-endpoint');
+            const result = await apiService.get('/students');
 
-            expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:8000/api/test-endpoint', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-            expect(result).toEqual(mockResponse);
+            expect(result.data).toEqual(payload);
+            expect(result.status).toBe(200);
+            expect(result.error).toBeUndefined();
+
+            const [url, options] = fetchMock().mock.calls[0];
+            expect(url).toBe('http://127.0.0.1:8000/api/students');
+            expect(options.method).toBe('GET');
+            expect(options.credentials).toBe('include');
+            expect(options.headers.get('Accept')).toBe('application/json');
+            expect(options.headers.get('Content-Type')).toBeNull();
+            expect(options.signal).toBeInstanceOf(AbortSignal);
         });
 
-        /** Test GET request with URL query parameters for pagination. */
-        test('should handle GET request with query parameters', async () => {
-            const mockResponse = { students: [] };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('supports query parameters', async () => {
+            fetchMock().mockResolvedValueOnce(mockResponse({ students: [] }));
 
-            const result = await apiService.get('/students?page=1&limit=10');
+            await apiService.get('/students', { page: '1', limit: '10' });
 
-            expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:8000/api/students?page=1&limit=10', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-            expect(result).toEqual(mockResponse);
+            const [url] = fetchMock().mock.calls[0];
+            expect(url).toBe(
+                'http://127.0.0.1:8000/api/students?page=1&limit=10'
+            );
         });
 
-        /** Test error handling for HTTP 404 and other client/server errors. */
-        test('should throw error for failed GET request', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: false,
-                status: 404,
-                statusText: 'Not Found',
-                json: jest.fn().mockResolvedValue({ detail: 'Not found' })
-            });
+        test('preserves query parameters already in the endpoint', async () => {
+            fetchMock().mockResolvedValueOnce(mockResponse({ students: [] }));
 
-            await expect(apiService.get('/nonexistent')).rejects.toThrow('HTTP error! status: 404');
+            await apiService.get('/students?page=1&limit=10');
+
+            const [url] = fetchMock().mock.calls[0];
+            expect(url).toBe(
+                'http://127.0.0.1:8000/api/students?page=1&limit=10'
+            );
         });
 
-        /** Test handling of network connectivity issues and fetch rejections. */
-        test('should handle network errors', async () => {
-            (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+        test('returns a structured error for HTTP failures', async () => {
+            fetchMock().mockResolvedValueOnce(
+                mockResponse(
+                    { detail: 'Not found' },
+                    { ok: false, status: 404, statusText: 'Not Found' }
+                )
+            );
 
-            await expect(apiService.get('/test')).rejects.toThrow('Network error');
+            const result = await apiService.get('/missing');
+
+            expect(result.error).toBe('Not found');
+            expect(result.status).toBe(404);
+            expect(result.message).toBe('Not Found');
+            expect(result.timestamp).toBeDefined();
+        });
+
+        test('returns a structured error for network failures', async () => {
+            fetchMock().mockRejectedValueOnce(new Error('Network error'));
+
+            const result = await apiService.get('/test');
+
+            expect(result.error).toBe('Network error');
+            expect(result.data).toBeUndefined();
+            expect(result.timestamp).toBeDefined();
         });
     });
 
     describe('POST requests', () => {
-        test('should make successful POST request', async () => {
-            const mockData = { name: 'John', age: 25 };
-            const mockResponse = { id: 1, ...mockData };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('sends JSON and returns the response data', async () => {
+            const body = { name: 'John', age: 25 };
+            const payload = { id: 1, ...body };
+            fetchMock().mockResolvedValueOnce(mockResponse(payload));
 
-            const result = await apiService.post('/users', mockData);
+            const result = await apiService.post('/users', body);
 
-            expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:8000/api/users', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(mockData)
-            });
-            expect(result).toEqual(mockResponse);
+            expect(result.data).toEqual(payload);
+            expect(result.status).toBe(200);
+
+            const [url, options] = fetchMock().mock.calls[0];
+            expect(url).toBe('http://127.0.0.1:8000/api/users');
+            expect(options.method).toBe('POST');
+            expect(options.body).toBe(JSON.stringify(body));
+            expect(options.headers.get('Content-Type')).toBe('application/json');
+            expect(options.credentials).toBe('include');
         });
 
-        test('should handle POST request with empty body', async () => {
-            const mockResponse = { success: true };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('supports a null request body', async () => {
+            fetchMock().mockResolvedValueOnce(mockResponse({ success: true }));
 
-            const result = await apiService.post('/reset');
+            await apiService.post('/reset', null);
 
-            expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:8000/api/reset', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: undefined
-            });
-            expect(result).toEqual(mockResponse);
+            const [, options] = fetchMock().mock.calls[0];
+            expect(options.body).toBe('null');
+            expect(options.headers.get('Content-Type')).toBe('application/json');
+        });
+
+        test('does not add a body when the request data is undefined', async () => {
+            fetchMock().mockResolvedValueOnce(mockResponse({ success: true }));
+
+            await apiService.post('/reset', undefined);
+
+            const [, options] = fetchMock().mock.calls[0];
+            expect(options.body).toBeUndefined();
+            expect(options.headers.get('Content-Type')).toBeNull();
+        });
+
+        test('returns a structured error when JSON serialization fails', async () => {
+            const circular: Record<string, unknown> = { name: 'test' };
+            circular.self = circular;
+
+            const result = await apiService.post('/test', circular);
+
+            expect(result.error).toContain('circular');
+            expect(fetchMock()).not.toHaveBeenCalled();
         });
     });
 
     describe('PUT requests', () => {
-        test('should make successful PUT request', async () => {
-            const mockData = { name: 'Updated John' };
-            const mockResponse = { id: 1, ...mockData };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('sends JSON and returns the response data', async () => {
+            const body = { name: 'Updated John' };
+            const payload = { id: 1, ...body };
+            fetchMock().mockResolvedValueOnce(mockResponse(payload));
 
-            const result = await apiService.put('/users/1', mockData);
+            const result = await apiService.put('/users/1', body);
 
-            expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:8000/api/users/1', {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(mockData)
-            });
-            expect(result).toEqual(mockResponse);
+            expect(result.data).toEqual(payload);
+
+            const [url, options] = fetchMock().mock.calls[0];
+            expect(url).toBe('http://127.0.0.1:8000/api/users/1');
+            expect(options.method).toBe('PUT');
+            expect(options.body).toBe(JSON.stringify(body));
+            expect(options.headers.get('Content-Type')).toBe('application/json');
         });
     });
 
     describe('DELETE requests', () => {
-        test('should make successful DELETE request', async () => {
-            const mockResponse = { deleted: true };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('returns response data for a successful DELETE', async () => {
+            fetchMock().mockResolvedValueOnce(mockResponse({ deleted: true }));
 
             const result = await apiService.delete('/users/1');
 
-            expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:8000/api/users/1', {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-            expect(result).toEqual(mockResponse);
+            expect(result.data).toEqual({ deleted: true });
+
+            const [url, options] = fetchMock().mock.calls[0];
+            expect(url).toBe('http://127.0.0.1:8000/api/users/1');
+            expect(options.method).toBe('DELETE');
+            expect(options.body).toBeUndefined();
+            expect(options.credentials).toBe('include');
         });
     });
 
-    describe('Error handling', () => {
-        test('should throw error for server errors', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: false,
-                status: 500,
-                statusText: 'Internal Server Error',
-                json: jest.fn().mockResolvedValue({ error: 'Server error' })
-            });
-
-            await expect(apiService.get('/test')).rejects.toThrow('HTTP error! status: 500');
-        });
-
-        test('should handle malformed JSON response', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockRejectedValue(new SyntaxError('Unexpected token'))
-            });
-
-            await expect(apiService.get('/test')).rejects.toThrow('Unexpected token');
-        });
-
-        test('should handle timeout errors', async () => {
-            (global.fetch as jest.Mock).mockRejectedValueOnce(
-                new Error('The operation was aborted due to timeout')
+    describe('Response handling', () => {
+        test('reads plain-text responses', async () => {
+            fetchMock().mockResolvedValueOnce(
+                mockResponse('Export content', { contentType: 'text/plain' })
             );
 
-            await expect(apiService.get('/test')).rejects.toThrow('The operation was aborted due to timeout');
+            const result = await apiService.get<string>('/export');
+
+            expect(result.data).toBe('Export content');
         });
-    });
 
-    describe('Base URL configuration', () => {
-        test('should use correct base URL for all requests', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue({})
-            });
-
-            await apiService.get('/endpoint');
-
-            expect(global.fetch).toHaveBeenCalledWith(
-                expect.stringContaining('http://127.0.0.1:8000/api/endpoint'),
-                expect.any(Object)
+        test('handles an empty 204 response', async () => {
+            fetchMock().mockResolvedValueOnce(
+                mockResponse(undefined, { status: 204 })
             );
+
+            const result = await apiService.delete('/users/1');
+
+            expect(result.status).toBe(204);
+            expect(result.data).toBeUndefined();
+            expect(result.error).toBeUndefined();
         });
 
-        test('should handle endpoints with leading slash', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue({})
-            });
+        test('handles malformed JSON without throwing', async () => {
+            const response = mockResponse(undefined);
+            response.json.mockRejectedValueOnce(new SyntaxError('Invalid JSON'));
+            fetchMock().mockResolvedValueOnce(response);
 
-            await apiService.get('/endpoint');
+            const result = await apiService.get('/test');
 
-            expect(global.fetch).toHaveBeenCalledWith(
-                'http://127.0.0.1:8000/api/endpoint',
-                expect.any(Object)
-            );
+            expect(result.error).toBeUndefined();
+            expect(result.status).toBe(200);
+            expect(result.data).toBeUndefined();
         });
 
-        test('should handle endpoints without leading slash', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue({})
-            });
-
-            await apiService.get('endpoint');
-
-            expect(global.fetch).toHaveBeenCalledWith(
-                'http://127.0.0.1:8000/api/endpoint',
-                expect.any(Object)
-            );
-        });
-    });
-
-    describe('Headers', () => {
-        test('should include Content-Type header in all requests', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue({})
-            });
-
-            await apiService.get('/test');
-
-            expect(global.fetch).toHaveBeenCalledWith(
-                expect.any(String),
-                expect.objectContaining({
-                    headers: {
-                        'Content-Type': 'application/json'
-                    }
+        test('uses text details for non-JSON HTTP errors', async () => {
+            fetchMock().mockResolvedValueOnce(
+                mockResponse('Invalid payload structure', {
+                    ok: false,
+                    status: 400,
+                    statusText: 'Bad Request',
+                    contentType: 'text/plain'
                 })
             );
-        });
 
-        test('should handle custom headers if needed', async () => {
-            // This test would be for future header customization
-            // Currently, the API service only sets Content-Type
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue({})
-            });
+            const result = await apiService.post('/validate', { invalid: true });
 
-            await apiService.post('/test', { data: 'test' });
-
-            const callArgs = (global.fetch as jest.Mock).mock.calls[0][1];
-            expect(callArgs.headers['Content-Type']).toBe('application/json');
+            expect(result.error).toBe('Invalid payload structure');
+            expect(result.status).toBe(400);
         });
     });
 
-    describe('Request/Response logging', () => {
-        test('should handle successful requests without throwing', async () => {
-            const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
-            const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    describe('Request configuration', () => {
+        test('uses the configured API base URL', async () => {
+            fetchMock().mockResolvedValueOnce(mockResponse({}));
 
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue({ data: 'success' })
-            });
+            await apiService.get('/endpoint');
 
-            await apiService.get('/test');
-
-            // Console logging is handled internally, just ensure no errors
-            expect(consoleSpy).not.toHaveBeenCalled();
-            expect(consoleErrorSpy).not.toHaveBeenCalled();
-        });
-
-        test('should log errors appropriately', async () => {
-            const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
-            (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network failure'));
-
-            await expect(apiService.get('/test')).rejects.toThrow('Network failure');
-
-            // Error logging is handled internally
-            expect(consoleErrorSpy).toHaveBeenCalledWith(
-                expect.stringContaining('API request failed'),
-                expect.any(Error)
+            expect(fetchMock().mock.calls[0][0]).toBe(
+                'http://127.0.0.1:8000/api/endpoint'
             );
         });
-    });
 
-    /**
-     * Test suite for validating payloads sent to the server in API requests.
-     * Ensures data is correctly serialized, handles various data types, and validates structure.
-     */
-    describe('Payload Validation', () => {
-        /**
-         * Test that POST requests correctly serialize and send JSON payloads.
-         */
-        test('should correctly serialize and send valid JSON payload in POST requests', async () => {
-            const mockData = {
-                name: 'John Doe',
-                age: 30,
-                email: 'john@example.com',
-                active: true,
-                metadata: { key: 'value' }
-            };
-            const mockResponse = { id: 1, ...mockData };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('handles endpoints with and without a leading slash', async () => {
+            fetchMock()
+                .mockResolvedValueOnce(mockResponse({}))
+                .mockResolvedValueOnce(mockResponse({}));
 
-            await apiService.post('/users', mockData);
+            await apiService.get('/endpoint');
+            await apiService.get('endpoint');
 
-            const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
-            const requestBody = fetchCall[1].body;
-            const parsedBody = JSON.parse(requestBody);
-
-            expect(parsedBody).toEqual(mockData);
-            expect(fetchCall[1].headers['Content-Type']).toBe('application/json');
+            expect(fetchMock().mock.calls[0][0]).toBe(
+                'http://127.0.0.1:8000/api/endpoint'
+            );
+            expect(fetchMock().mock.calls[1][0]).toBe(
+                'http://127.0.0.1:8000/api/endpoint'
+            );
         });
 
-        /**
-         * Test that PUT requests correctly serialize and send JSON payloads.
-         */
-        test('should correctly serialize and send valid JSON payload in PUT requests', async () => {
-            const mockData = {
-                name: 'Updated Name',
-                status: 'active'
-            };
-            const mockResponse = { id: 1, ...mockData };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('returns a timeout error for an aborted request', async () => {
+            const abortError = new Error('Request aborted');
+            abortError.name = 'AbortError';
+            fetchMock().mockRejectedValueOnce(abortError);
 
-            await apiService.put('/users/1', mockData);
+            const result = await apiService.get('/slow');
 
-            const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
-            const requestBody = fetchCall[1].body;
-            const parsedBody = JSON.parse(requestBody);
-
-            expect(parsedBody).toEqual(mockData);
-            expect(fetchCall[1].headers['Content-Type']).toBe('application/json');
+            expect(result.error).toMatch(/^Request timed out after \d+ms$/);
         });
 
-        /**
-         * Test handling of null or undefined payloads in POST requests.
-         */
-        test('should handle null payload in POST requests', async () => {
-            const mockResponse = { success: true };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('healthCheck returns true for a successful response', async () => {
+            fetchMock().mockResolvedValueOnce(mockResponse({ status: 'ok' }));
 
-            await apiService.post('/reset', null);
-
-            const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
-            const requestBody = fetchCall[1].body;
-
-            expect(requestBody).toBe('null');
+            await expect(apiService.healthCheck()).resolves.toBe(true);
         });
 
-        /**
-         * Test handling of empty object payloads.
-         */
-        test('should handle empty object payload in POST requests', async () => {
-            const mockResponse = { success: true };
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
-            });
+        test('healthCheck returns false when the request fails', async () => {
+            fetchMock().mockRejectedValueOnce(new Error('Unavailable'));
 
-            await apiService.post('/empty', {});
-
-            const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
-            const requestBody = fetchCall[1].body;
-            const parsedBody = JSON.parse(requestBody);
-
-            expect(parsedBody).toEqual({});
-        });
-
-        /**
-         * Test error case for invalid JSON serializable data.
-         */
-        test('should handle circular reference in payload gracefully', async () => {
-            const circularObj: any = { name: 'test' };
-            circularObj.self = circularObj;
-
-            // Expect the post to throw due to JSON serialization error
-            await expect(apiService.post('/test', circularObj)).rejects.toThrow();
-        });
-
-        /**
-         * Test that payload validation fails for malformed data in error scenarios.
-         */
-        test('should reject request with invalid payload structure', async () => {
-            // Simulate a server error due to invalid payload
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: false,
-                status: 400,
-                statusText: 'Bad Request',
-                text: jest.fn().mockResolvedValue('Invalid payload structure')
-            });
-
-            const invalidData = { invalidField: undefined }; // Assuming server expects specific fields
-
-            const result = await apiService.post('/validate', invalidData);
-
-            expect(result.error).toContain('HTTP 400');
+            await expect(apiService.healthCheck()).resolves.toBe(false);
         });
     });
 });

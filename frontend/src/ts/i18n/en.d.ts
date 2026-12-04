@@ -61,7 +61,6 @@ export declare const STRINGS: {
         readonly rememberMe: "Remember me";
         readonly forgotPassword: "Forgot password?";
         readonly signInWithGoogle: "Sign in with Google";
-        readonly signInWithGuest: "Continue as Guest";
         readonly signUp: "Sign Up";
         readonly signUpTitle: "Create Account";
         readonly signUpSubtitle: "Join us today";
