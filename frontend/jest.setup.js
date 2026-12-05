@@ -65,25 +65,30 @@ global.customElements = {
 };
 
 // Mock classes for testing
+// Server-side student list mock. Filtering and pagination are owned by the API.
 global.MockStudentTable = class MockStudentTable extends global.HTMLElement {
   constructor() {
     super();
     this.students = [];
-    this.originalStudents = [];
-    this.sortColumn = null;
-    this.sortAscending = true;
-    this.searchTerm = '';
+    this.totalCount = 0;
+    this.loadState = 'loading';
+    this.loadMessage = '';
     this.attachShadow({ mode: 'open' });
   }
 
-  setStudents(students) {
-    if (!Array.isArray(students)) {
-      throw new Error('students is not iterable');
+  setStudents(students, totalCount) {
+    if (!Array.isArray(students) || !Number.isFinite(totalCount)) {
+      throw new Error('Invalid server-side student list payload');
     }
-    this.originalStudents = [...students];
     this.students = [...students];
+    this.totalCount = totalCount;
     this.render();
-    this.updateTotalCount(); // Ensure count is updated immediately after setting students
+  }
+
+  setLoadState(state, message = '') {
+    this.loadState = state;
+    this.loadMessage = message;
+    this.render();
   }
 
   getStudents() {
@@ -91,124 +96,26 @@ global.MockStudentTable = class MockStudentTable extends global.HTMLElement {
   }
 
   render() {
-    const shadow = this.shadowRoot;
-    shadow.innerHTML = `
-      <div class="table-container">
-        <div class="table-header">
-          <h2>Total Students: <span id="total-count">${this.students.length}</span></h2>
-          <div class="search-container">
-            <input type="text" id="search-input" placeholder="Search students..." class="search-input">
-            <button id="clear-search" style="display: none;">✕</button>
-          </div>
-          <button id="add-student-btn" class="add-student-btn">+ Add Student</button>
-        </div>
-        <table class="student-table">
-          <thead>
-            <tr>
-              <th>Status</th>
-              <th class="sortable-header" data-column="route">Route</th>
-              <th class="sortable-header" data-column="name">Name</th>
-              <th class="sortable-header" data-column="father_name">Father's Name</th>
-              <th class="sortable-header" data-column="class">Class</th>
-              <th class="sortable-header" data-column="mobile">Mobile</th>
-              <th class="sortable-header" data-column="address">Address</th>
-              <th class="sortable-header" data-column="fees">Fees</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="table-body">
-            ${this.renderTableRows()}
-          </tbody>
-        </table>
-      </div>
+    this.shadowRoot.innerHTML = `
+      <section aria-label="Student list">
+        <span id="total-count">${this.totalCount}</span>
+        <p role="${this.loadState === 'error' ? 'alert' : 'status'}">
+          ${this.loadMessage}
+        </p>
+        <ul>
+          ${this.students.map(student => `
+            <li>${student.name || ''} ${student.class || ''}</li>
+          `).join('')}
+        </ul>
+      </section>
     `;
-    this.updateTotalCount(); // Ensure count is updated after render
-  }
-
-  renderTableRows() {
-    return this.students.map((student, index) => `
-      <tr class="student-row" data-index="${index}">
-        <td>
-          <span class="status-indicator ${student.status || 'active'}">
-            ${student.status === 'inactive' ? 'Inactive' : 'Active'}
-          </span>
-        </td>
-        <td>${student.route || 'N/A'}</td>
-        <td>${student.name || 'N/A'}</td>
-        <td>${student.father_name || 'N/A'}</td>
-        <td>${student.class || 'N/A'}</td>
-        <td>${student.mobile || 'N/A'}</td>
-        <td>${student.address || 'N/A'}</td>
-        <td>${student.fees ? `₹${student.fees}` : 'N/A'}</td>
-        <td class="actions-cell">
-          <button class="action-btn view-btn" data-action="view" data-index="${index}" title="View Details">👁️</button>
-          <button class="action-btn edit-btn" data-action="edit" data-index="${index}" title="Edit Student">✏️</button>
-          <button class="action-btn delete-btn" data-action="delete" data-index="${index}" title="Delete Student">🗑️</button>
-        </td>
-      </tr>
-    `).join('');
-  }
-
-  filterStudents(searchTerm) {
-    this.searchTerm = searchTerm || '';
-    if (!this.searchTerm) {
-      this.students = [...this.originalStudents];
-    } else {
-      this.students = this.originalStudents.filter(student => {
-        var _a, _b, _c, _d, _e, _f, _g;
-        return ((_a = student.name) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(this.searchTerm.toLowerCase())) ||
-          ((_b = student.father_name) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(this.searchTerm.toLowerCase())) ||
-          ((_c = student.class) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(this.searchTerm.toLowerCase())) ||
-          ((_d = student.mobile) === null || _d === void 0 ? void 0 : _d.includes(this.searchTerm)) ||
-          ((_e = student.address) === null || _e === void 0 ? void 0 : _e.toLowerCase().includes(this.searchTerm.toLowerCase())) ||
-          ((_f = student.route) === null || _f === void 0 ? void 0 : _f.toLowerCase().includes(this.searchTerm.toLowerCase())) ||
-          ((_g = student.fees) === null || _g === void 0 ? void 0 : _g.includes(this.searchTerm));
-      });
-    }
-    this.updateTableBody();
-    this.updateTotalCount();
-    return this.students;
-  }
-
-  sortTable(column, ascending = true) {
-    if (this.sortColumn === column) {
-      this.sortAscending = !this.sortAscending;
-    } else {
-      this.sortColumn = column;
-      this.sortAscending = ascending;
-    }
-    this.students.sort((a, b) => {
-      let aValue = a[column];
-      let bValue = b[column];
-      if (aValue == null && bValue == null) return 0;
-      if (aValue == null) return this.sortAscending ? 1 : -1;
-      if (bValue == null) return this.sortAscending ? -1 : 1;
-      aValue = aValue.toString().toLowerCase();
-      bValue = bValue.toString().toLowerCase();
-      if (aValue < bValue) return this.sortAscending ? -1 : 1;
-      if (aValue > bValue) return this.sortAscending ? 1 : -1;
-      return 0;
-    });
-    this.updateTableBody();
-  }
-
-  updateTableBody() {
-    const tbody = this.shadowRoot.getElementById('table-body');
-    tbody.innerHTML = this.renderTableRows();
-  }
-
-  updateTotalCount() {
-    const countElement = this.shadowRoot.getElementById('total-count');
-    countElement.textContent = this.students.length.toString();
   }
 
   connectedCallback() {
     this.render();
   }
 
-  disconnectedCallback() {
-    // Cleanup if needed
-  }
+  disconnectedCallback() {}
 };
 
 global.MockStudentProfileCard = class MockStudentProfileCard extends global.HTMLElement {

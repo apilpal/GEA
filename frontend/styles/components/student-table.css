@@ -1,11 +1,448 @@
-/* SEC-5: Student table styles migrated from inline attributes. */
+:host {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    color: var(--student-text, #202938);
+    font-family: inherit;
+}
+
+.table-container {
+    width: 100%;
+    min-width: 0;
+}
+
+.table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.table-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 650;
+}
+
+.search-container {
+    display: flex;
+    flex: 1 1 220px;
+    max-width: 360px;
+    min-width: 0;
+    gap: 6px;
+}
+
+.search-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--student-border, #cbd5e1);
+    border-radius: 8px;
+    background: var(--student-surface, #fff);
+    color: inherit;
+    font: inherit;
+}
+
+.search-input:focus-visible,
+button:focus-visible,
+.sortable-header:focus-visible {
+    outline: 3px solid var(--student-focus, #60a5fa);
+    outline-offset: 2px;
+}
+
+.student-table-clear-button,
+.add-student-btn,
+.action-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--student-border, #cbd5e1);
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+}
+
 .student-table-clear-button {
     display: none;
+    padding: 8px 12px;
+    background: var(--student-surface, #fff);
+    color: inherit;
 }
+
 .student-table-clear-button.is-visible {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
+
+.add-student-btn {
+    padding: 8px 16px;
+    border-color: transparent;
+    background: var(--student-primary, #2457c5);
+    color: #fff;
+    font-weight: 600;
+}
+
+.student-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--student-surface, #fff);
+    font-size: 0.9rem;
+}
+
+.student-table th,
+.student-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--student-border, #e2e8f0);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.student-table th {
+    background: var(--student-header, #f1f5f9);
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.sortable-header {
+    cursor: pointer;
+}
+
+.sortable-header:hover {
+    background: var(--student-hover, #e8eef7);
+}
+
+.sortable-header.sort-asc::after {
+    content: " ↑";
+}
+
+.sortable-header.sort-desc::after {
+    content: " ↓";
+}
+
+.student-row:hover {
+    background: var(--student-hover, #f8fafc);
+}
+
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+
+.status-indicator.active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-indicator.inactive {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.actions-cell,
+.card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background: var(--student-surface, #fff);
+    color: inherit;
+}
+
+.action-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.student-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+.student-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--student-border, #e2e8f0);
+    border-radius: 12px;
+    background: var(--student-surface, #fff);
+}
+
+.card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.card-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.card-title h3 {
+    overflow-wrap: anywhere;
+    margin: 0;
+    font-size: 1rem;
+}
+
+.card-body {
+    margin-top: 12px;
+}
+
+.card-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+}
+
+.info-item .label {
+    color: var(--student-muted, #64748b);
+    font-size: 0.78rem;
+}
+
+.info-item .value {
+    overflow-wrap: anywhere;
+    font-size: 0.9rem;
+    font-weight: 550;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 .virtual-table-container {
-    height: 600px;
+    width: 100%;
+    max-height: 600px;
     overflow: auto;
+    border: 1px solid var(--student-border, #e2e8f0);
+    border-radius: 10px;
+}
+
+@media (max-width: 768px) {
+    .table-header {
+        align-items: stretch;
+    }
+
+    .table-header h2 {
+        flex-basis: 100%;
+    }
+
+    .search-container {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+    .add-student-btn {
+        width: 100%;
+    }
+
+    .card-info {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 380px) {
+    .student-card {
+        padding: 11px;
+    }
+
+    .card-info {
+        grid-template-columns: 1fr;
+    }
+
+    .card-header {
+        flex-direction: column;
+    }
+
+    .card-actions {
+        width: 100%;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :host {
+        --student-text: #e5e7eb;
+        --student-muted: #a1a1aa;
+        --student-surface: #1f2937;
+        --student-header: #273449;
+        --student-border: #475569;
+        --student-hover: #334155;
+        --student-focus: #93c5fd;
+    }
+
+    .status-indicator {
+        background: #475569;
+        color: #f1f5f9;
+    }
+
+    .status-indicator.active {
+        background: #14532d;
+        color: #dcfce7;
+    }
+
+    .status-indicator.inactive {
+        background: #7f1d1d;
+        color: #fee2e2;
+    }
+}
+
+
+/* Server-driven student list states and pagination */
+.student-list-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.student-list-filters label {
+    display: grid;
+    gap: 0.3rem;
+    min-width: 9rem;
+    flex: 1 1 9rem;
+    color: var(--text-color, inherit);
+    font-size: 0.875rem;
+}
+
+.student-list-filters input,
+.student-list-filters select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--border-color, #aab2bd);
+    border-radius: 0.5rem;
+    background: var(--surface-color, #fff);
+    color: var(--text-color, #20242a);
+    font: inherit;
+}
+
+.student-list-message {
+    margin: 1rem 0;
+    padding: 0.9rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--surface-muted, #f2f4f7);
+    color: var(--text-color, #20242a);
+}
+
+.student-list-message.error {
+    border: 1px solid var(--error-color, #b42318);
+    color: var(--error-color, #b42318);
+}
+
+.student-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding: 0.75rem 0;
+}
+
+.student-pagination > div {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.student-pagination button {
+    min-height: 44px;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--border-color, #aab2bd);
+    border-radius: 0.5rem;
+    background: var(--surface-color, #fff);
+    color: var(--text-color, #20242a);
+    cursor: pointer;
+}
+
+.student-pagination button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.sortable-header {
+    min-height: 40px;
+    padding: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sortable-header.sort-asc::after {
+    content: " ▲";
+}
+
+.sortable-header.sort-desc::after {
+    content: " ▼";
+}
+
+@media (max-width: 600px) {
+    .student-list-filters {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .student-pagination {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .student-pagination > div {
+        justify-content: space-between;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    .student-list-filters input,
+    .student-list-filters select,
+    .student-pagination button {
+        background: var(--surface-color, #1f2937);
+        color: var(--text-color, #f3f4f6);
+        border-color: var(--border-color, #4b5563);
+    }
+
+    .student-list-message {
+        background: var(--surface-muted, #273244);
+        color: var(--text-color, #f3f4f6);
+    }
 }

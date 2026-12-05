@@ -84,8 +84,20 @@ def env(tmp_path):
         ])
 
         def person(name, section, n):
-            s.add(DBStudent(name=name, class_section_id=section.id if section else None, admission_no=f"S-{n}",
-                            created_at=0, updated_at=0))
+            routes = {1: "North", 2: "North", 3: "South", 4: "East", 5: "East", 6: "South"}
+            s.add(DBStudent(
+                name=name,
+                class_section_id=section.id if section else None,
+                admission_no=f"S-{n}",
+                class_=section.grade if section else None,
+                route=routes[n],
+                status="inactive" if n == 4 else "active",
+                mobile=f"555000{n}",
+                address=f"Private address {n}",
+                fees=1000 + n,
+                created_at=0,
+                updated_at=0,
+            ))
 
         person("Asha", sec5, 1)
         person("Bina", sec5, 2)
@@ -209,3 +221,58 @@ def test_teacher_can_only_edit_students_in_scope(env):
 def test_driver_cannot_edit(env):
     env.as_user(DRIVER)
     assert env.client.put(f"/api/students/{env.ids['Asha']}", json={"name": "X"}).status_code == 403
+
+
+
+def test_student_list_filters_search_and_returns_minimal_fields(env):
+    env.as_user(ADMIN)
+
+    filtered = env.client.get(
+        "/api/students/?class=5&route=North&status=active"
+    )
+    assert env.names(filtered) == ["Asha", "Bina"]
+    assert filtered.json()["total_count"] == 2
+
+    class_value = filtered.json()["students"][0]["class"]
+    assert class_value == "5"
+
+    searched = env.client.get("/api/students/?q=Asha")
+    assert env.names(searched) == ["Asha"]
+    assert searched.json()["total_count"] == 1
+
+    # Contact/address data must not be searchable through the list endpoint.
+    private_search = env.client.get("/api/students/?q=5550001")
+    assert private_search.status_code == 200
+    assert private_search.json()["students"] == []
+
+    row = searched.json()["students"][0]
+    assert set(row) == {"id", "name", "father_name", "class", "route", "status"}
+    assert not {"mobile", "address", "fees"}.intersection(row)
+
+
+def test_student_list_pagination_and_sorting(env):
+    env.as_user(ADMIN)
+
+    first = env.client.get(
+        "/api/students/?skip=0&limit=2&sort_by=name&sort_order=desc"
+    )
+    second = env.client.get(
+        "/api/students/?skip=2&limit=2&sort_by=name&sort_order=desc"
+    )
+
+    assert first.status_code == second.status_code == 200
+    assert first.json()["total_count"] == second.json()["total_count"] == 6
+    assert [r["name"] for r in first.json()["students"]] == ["Old Olga", "Loose Leo"]
+    assert [r["name"] for r in second.json()["students"]] == ["Eka", "Dev"]
+
+
+def test_student_list_status_filter_and_teacher_scope(env):
+    env.as_user(ADMIN)
+    inactive = env.client.get("/api/students/?status=inactive")
+    assert env.names(inactive) == ["Eka"]
+    assert inactive.json()["total_count"] == 1
+
+    env.as_user(T_CLASS)
+    scoped = env.client.get("/api/students/?route=North")
+    assert env.names(scoped) == ["Asha", "Bina"]
+    assert scoped.json()["total_count"] == 2
