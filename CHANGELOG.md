@@ -5,6 +5,7 @@ Short history of what changed. Older entries were removed because they described
 ## Unreleased
 
 ### Added
+- TRN-1 (#114), backend: read-only route summary (`GET /api/routes/summary`) and route detail with riders (`GET /api/routes/{id}`) for the admin and the office clerk. Everything is read from the database: driver, active riders, monthly fee and the expected monthly total (riders x fee). Riders show only id, name, admission number and class. The route cards on the Transport page are still to do.
 - Phase 5 (#40): `pnpm backup:status` also checks that the latest backup can be read and shows its row counts, with regression tests. The staff and recovery guides are still to be written after the pilot.
 - Phase 0: data rules and roles, migrations and recovery plan.
 - Phase 1: school data model (years, classes, subjects, attendance, exams, marks, invoices, payments), demo data (`pnpm seed-school`, 521 fake students), backup and restore (`pnpm backup`, `pnpm restore`).
