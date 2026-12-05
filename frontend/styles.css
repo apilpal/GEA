@@ -8768,7 +8768,7 @@ student-profile-card .profile-error .retry-btn:hover {
     #fees-statement .fe-invoice { background: #fff; }
 
 /* analytics-styles */
-#analytics-root, #collection-root { max-width: 980px; background: #fff; color: #111827; padding: 12px; border-radius: 8px; }
+#analytics-root, #collection-root, #transport-routes-root { max-width: 980px; background: #fff; color: #111827; padding: 12px; border-radius: 8px; }
     .an-controls { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
     .an-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 170px; font-size: 14px; color: #4b5563; }
     .an-title { margin: 14px 0 4px; color: #111827; font-size: 16px; }
@@ -8788,6 +8788,7 @@ student-profile-card .profile-error .retry-btn:hover {
     .an-table th, .an-table td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; text-align: right; white-space: nowrap; }
     .an-table th:first-child, .an-table td:first-child { text-align: left; }
     .an-table thead th { font-size: 12px; color: #4b5563; }
+    #transport-routes-root .an-table td:first-child, #transport-routes-root .an-table th:first-child { white-space: normal; min-width: 90px; }
     .an-tags, .an-follow { margin: 4px 0 8px; padding-left: 18px; font-size: 14px; color: #111827; }
     .an-follow > li { margin: 8px 0; }
     .an-link { background: none; border: none; padding: 6px 0; min-height: 36px; color: #1d4ed8; text-decoration: underline; cursor: pointer; font-size: 14px; font-weight: 600; }
@@ -8844,7 +8845,8 @@ student-profile-card .profile-error .retry-btn:hover {
     .sc-table .sc-total th:first-child, .sc-table .sc-total td:first-child { background: #f3f4f6; }
     /* styles.css has no global border-box reset: size the newer pages by their outer box so widths add up on a phone. */
     #analytics-root, #analytics-root *, #collection-root, #collection-root *, #scorecard-root, #scorecard-root *,
-    #fees-root, #fees-root *, #attendance-root, #attendance-root *, #marks-root, #marks-root * { box-sizing: border-box; }
+    #fees-root, #fees-root *, #attendance-root, #attendance-root *, #marks-root, #marks-root *,
+    #transport-routes-root, #transport-routes-root * { box-sizing: border-box; }
     /* Touch targets: at least 44px high. */
     .menu-item { min-height: 48px; }
     .form-control, select.form-control, .btn, button.btn { min-height: 44px; }
@@ -8865,7 +8867,7 @@ student-profile-card .profile-error .retry-btn:hover {
         .page-header { margin-bottom: 16px; padding-bottom: 12px; }
         .page-header-content h2 { font-size: 1.5em; }
         .page-header-content p { font-size: 1em; }
-        #analytics-root, #collection-root, #scorecard-root, #fees-root { padding: 8px; }
+        #analytics-root, #collection-root, #scorecard-root, #fees-root, #transport-routes-root { padding: 8px; }
         .an-chip, .fe-chip { flex-basis: calc(50% - 8px); }
         .an-table th, .an-table td, .sc-table th, .sc-table td { padding: 8px 5px; }
     }
