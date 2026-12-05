@@ -23,7 +23,7 @@ Key Models:
 - Health: System health check responses
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from enum import Enum
 import os
@@ -230,6 +230,24 @@ class StudentResponse(BaseModel):
         total_count (int): Total number of students matching the query
     """
     students: List[Student]
+    total_count: int
+
+
+class StudentListItem(BaseModel):
+    """Minimal student data permitted in list responses."""
+
+    id: str
+    name: str
+    father_name: Optional[str] = None
+    class_: Optional[str] = Field(default=None, alias="class")
+    route: Optional[str] = None
+    status: Optional[str] = None
+
+
+class StudentListResponse(BaseModel):
+    """Paginated, role-scoped student list."""
+
+    students: List[StudentListItem]
     total_count: int
 
 class HealthResponse(BaseModel):

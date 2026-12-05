@@ -24,7 +24,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from typing import List
-from src.core.models import Student, StudentResponse, CreateStudentRequest, UpdateStudentRequest, DBStudent
+from src.core.models import (Student, StudentResponse, StudentListItem, StudentListResponse, CreateStudentRequest, UpdateStudentRequest, DBStudent)
 
 
 def _scoped(statement, scope):
@@ -91,6 +91,86 @@ class StudentService:
             return StudentResponse(students=students, total_count=total_count)
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error retrieving student data: {str(e)}")
+
+    @staticmethod
+    async def get_student_list(
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 50,
+        scope=None,
+        query: str = "",
+        class_filter: str = "",
+        route_filter: str = "",
+        status_filter: str = "",
+        sort_by: str = "name",
+        sort_order: str = "asc",
+    ) -> StudentListResponse:
+        """Return a minimal, filtered and paginated list within SEC-2 scope."""
+        sortable = {
+            "id": DBStudent.id,
+            "name": DBStudent.name,
+            "father_name": DBStudent.father_name,
+            "class": DBStudent.class_,
+            "route": DBStudent.route,
+            "status": DBStudent.status,
+        }
+        if sort_by not in sortable:
+            raise HTTPException(status_code=422, detail="Invalid student sort field")
+        if sort_order not in {"asc", "desc"}:
+            raise HTTPException(status_code=422, detail="Invalid sort order")
+
+        statement = _scoped(select(DBStudent), scope)
+
+        if query and query.strip():
+            term = f"%{query.strip()}%"
+            statement = statement.where(
+                DBStudent.name.ilike(term)
+                | DBStudent.father_name.ilike(term)
+                | DBStudent.class_.ilike(term)
+                | DBStudent.route.ilike(term)
+            )
+        if class_filter:
+            statement = statement.where(DBStudent.class_ == class_filter)
+        if route_filter:
+            statement = statement.where(DBStudent.route == route_filter)
+        if status_filter:
+            statement = statement.where(DBStudent.status == status_filter)
+
+        try:
+            count_query = select(func.count()).select_from(
+                statement.order_by(None).subquery()
+            )
+            count_result = await db.execute(count_query)
+            total_count = count_result.scalar_one()
+
+            sort_column = sortable[sort_by]
+            ordering = sort_column.desc() if sort_order == "desc" else sort_column.asc()
+            result = await db.execute(
+                statement.order_by(ordering, DBStudent.id.asc())
+                .offset(skip)
+                .limit(limit)
+            )
+
+            items = [
+                StudentListItem(
+                    id=str(row.id),
+                    name=row.name,
+                    father_name=row.father_name,
+                    **{"class": row.class_},
+                    route=row.route,
+                    status=row.status,
+                )
+                for row in result.scalars().all()
+            ]
+            return StudentListResponse(students=items, total_count=total_count)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.exception("Failed to retrieve scoped student list")
+            raise HTTPException(
+                status_code=500,
+                detail="Error retrieving student list",
+            ) from exc
 
     @staticmethod
     async def get_student_by_id(db: AsyncSession, student_id: int, scope=None) -> Student:
