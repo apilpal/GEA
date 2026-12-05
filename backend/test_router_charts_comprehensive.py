@@ -11,6 +11,7 @@ This module provides extensive testing for all chart and visualization endpoints
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 import json
 import time
@@ -23,24 +24,17 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 from unittest.mock import patch, MagicMock
 
-from main import app
-from core.models.models import (
+from src.main import app
+from src.core.models.models import (
     Student, Driver, CreateStudentRequest, CreateDriverRequest,
     DBStudent, DBDriver, SessionLocal, Base, get_db, ClassEnum
 )
-from services.chart_service import ChartService
+from src.services.chart_service import ChartService
 
 # Test database URL
 TEST_DATABASE_URL = "sqlite+aiosqlite:///./test_charts_comprehensive.db"
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture
 async def test_engine():
     """Create a test database engine for comprehensive charts tests."""
     engine = create_async_engine(
@@ -58,25 +52,24 @@ async def test_engine():
     # Drop tables after tests
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_db(test_engine):
-    """Create a test database session with transaction rollback."""
-    SessionLocalTest = sessionmaker(
-        expire_on_commit=False,
-        class_=AsyncSession,
-        bind=test_engine
-    )
-    session = SessionLocalTest()
-
-    # Start a transaction for this test
-    async with session.begin():
+    """Provide a session isolated by an outer transaction and savepoints."""
+    async with test_engine.connect() as connection:
+        outer_transaction = await connection.begin()
+        session = AsyncSession(
+            bind=connection,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
         try:
             yield session
         finally:
-            # Rollback transaction to isolate tests
-            await session.rollback()
             await session.close()
+            if outer_transaction.is_active:
+                await outer_transaction.rollback()
 
 @pytest.fixture
 def test_client():
@@ -84,7 +77,7 @@ def test_client():
     client = TestClient(app)
     return client
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def sample_chart_data(test_db):
     """Create sample students and drivers for testing chart generation."""
     # Create drivers
@@ -785,275 +778,3 @@ class TestEmptyDataScenarios:
                 assert "values" in data
                 assert len(data["labels"]) >= 0
                 assert len(data["values"]) == len(data["labels"])
-
-class TestChartsGuestAccess:
-    """Comprehensive tests for guest access to charts endpoints."""
-
-    def test_guest_cannot_access_regular_chart_endpoints(self, test_client):
-        """Test that guest users cannot access regular chart endpoints without authentication."""
-        endpoints = [
-            "/charts/student-distribution",
-            "/charts/revenue-by-driver",
-            "/charts/revenue-by-class"
-        ]
-
-        for endpoint in endpoints:
-            response = test_client.get(endpoint)
-            # Should be unauthorized (401) or forbidden (403)
-            assert response.status_code in [401, 403], f"Failed for endpoint: {endpoint}"
-
-    def test_guest_can_access_public_chart_endpoints(self, test_client):
-        """Test that guest users can access public chart endpoints."""
-        public_endpoints = [
-            "/charts/public/student-distribution",
-            "/charts/public/revenue-by-driver",
-            "/charts/public/revenue-by-class"
-        ]
-
-        for endpoint in public_endpoints:
-            response = test_client.get(endpoint)
-            # Should be allowed for guest users
-            assert response.status_code == 200, f"Failed for endpoint: {endpoint}"
-
-            data = response.json()
-            # Should have proper chart structure
-            assert "labels" in data
-            assert "values" in data
-            assert "colors" in data
-            assert "type" in data
-
-    def test_public_charts_data_consistency(self, test_client):
-        """Test that public chart data is consistent."""
-        # Get data from all public chart endpoints
-        student_dist = test_client.get("/charts/public/student-distribution").json()
-        revenue_driver = test_client.get("/charts/public/revenue-by-driver").json()
-        revenue_class = test_client.get("/charts/public/revenue-by-class").json()
-
-        # All should have the same basic structure
-        for chart_data in [student_dist, revenue_driver, revenue_class]:
-            assert "labels" in chart_data
-            assert "values" in chart_data
-            assert "colors" in chart_data
-            assert "type" in chart_data
-            assert isinstance(chart_data["labels"], list)
-            assert isinstance(chart_data["values"], list)
-            assert isinstance(chart_data["colors"], list)
-            assert len(chart_data["labels"]) == len(chart_data["values"])
-            assert len(chart_data["values"]) == len(chart_data["colors"])
-
-    def test_public_charts_response_format(self, test_client):
-        """Test that public chart responses have correct format for frontend."""
-        endpoints = [
-            "/charts/public/student-distribution",
-            "/charts/public/revenue-by-driver",
-            "/charts/public/revenue-by-class"
-        ]
-
-        for endpoint in endpoints:
-            response = test_client.get(endpoint)
-            assert response.status_code == 200
-            data = response.json()
-
-            # Should be valid JSON object
-            assert isinstance(data, dict)
-
-            # Required fields
-            required_fields = ["labels", "values", "colors", "type"]
-            for field in required_fields:
-                assert field in data
-
-            # Labels should be strings
-            assert all(isinstance(label, str) for label in data["labels"])
-
-            # Values should be numbers
-            assert all(isinstance(value, (int, float)) for value in data["values"])
-
-            # Colors should be strings (hex codes or color names)
-            assert all(isinstance(color, str) for color in data["colors"])
-
-            # Type should be valid chart type
-            assert data["type"] in ["bar", "pie", "line", "doughnut"]
-
-    def test_guest_cannot_access_charts_with_malformed_token(self, test_client):
-        """Test that guest users with malformed tokens cannot access chart endpoints."""
-        headers = {"Authorization": "Bearer malformed.token.here"}
-
-        endpoints = [
-            "/charts/student-distribution",
-            "/charts/revenue-by-driver",
-            "/charts/revenue-by-class"
-        ]
-
-        for endpoint in endpoints:
-            response = test_client.get(endpoint, headers=headers)
-            assert response.status_code == 401
-
-    def test_public_charts_rate_limiting(self, test_client):
-        """Test that public chart access is properly rate limited."""
-        # Make multiple requests rapidly to public chart endpoints
-        responses = []
-
-        for i in range(10):
-            response = test_client.get("/charts/public/student-distribution")
-            responses.append(response.status_code)
-
-        # Should be successful or rate limited gracefully
-        assert all(status in [200, 429] for status in responses)
-
-    def test_public_charts_empty_database(self, test_client):
-        """Test public chart endpoints with empty database."""
-        endpoints = [
-            "/charts/public/student-distribution",
-            "/charts/public/revenue-by-driver",
-            "/charts/public/revenue-by-class"
-        ]
-
-        for endpoint in endpoints:
-            response = test_client.get(endpoint)
-            assert response.status_code == 200
-            data = response.json()
-
-            # Should return empty chart data or minimal data
-            assert "labels" in data
-            assert "values" in data
-            assert "colors" in data
-            assert "type" in data
-
-            # Arrays should be empty or have minimal data
-            assert isinstance(data["labels"], list)
-            assert isinstance(data["values"], list)
-            assert isinstance(data["colors"], list)
-
-    def test_public_charts_color_generation(self, test_client):
-        """Test that colors are properly generated for public charts."""
-        response = test_client.get("/charts/public/student-distribution")
-        assert response.status_code == 200
-        data = response.json()
-
-        # Should have colors for each data point
-        assert len(data["colors"]) == len(data["labels"])
-
-        # Colors should be valid strings
-        for color in data["colors"]:
-            assert isinstance(color, str)
-            assert len(color) > 0
-
-class TestChartsGuestFirstArchitectureIntegration:
-    """Integration tests for guest-first architecture with charts endpoints."""
-
-    def test_guest_access_workflow_isolation(self, test_client):
-        """Test that guest access attempts don't interfere with regular operations."""
-        # Guest tries to access regular charts (should fail)
-        regular_response = test_client.get("/charts/student-distribution")
-        assert regular_response.status_code in [401, 403]
-
-        # Guest can access public charts (should succeed)
-        public_response = test_client.get("/charts/public/student-distribution")
-        assert public_response.status_code == 200
-
-        # Regular operation should still work (assuming no auth required for this test)
-        # This tests that failed guest attempts don't break the system
-        list_response = test_client.get("/charts/student-distribution")
-        # Should handle gracefully even if auth is required
-        assert list_response.status_code in [200, 401, 403]
-
-    def test_guest_error_responses_structure(self, test_client):
-        """Test that guest error responses have proper structure."""
-        response = test_client.get("/charts/student-distribution")
-
-        if response.status_code in [401, 403]:
-            data = response.json()
-            assert "detail" in data
-            assert isinstance(data["detail"], str)
-            assert len(data["detail"]) > 0
-
-    def test_guest_access_security_headers(self, test_client):
-        """Test that security headers are present in guest access responses."""
-        response = test_client.get("/charts/student-distribution")
-
-        # Check for security-related headers
-        security_headers = [
-            'content-type',
-            'x-content-type-options',
-            'x-frame-options',
-            'x-xss-protection'
-        ]
-
-        for header in security_headers:
-            if header in response.headers:
-                # Header is present, which is good for security
-                pass
-
-class TestChartsGuestAccessEdgeCases:
-    """Edge cases and boundary conditions for guest access to charts."""
-
-    def test_guest_access_with_empty_headers(self, test_client):
-        """Test guest access with empty authorization headers."""
-        headers = {"Authorization": ""}
-        response = test_client.get("/charts/student-distribution", headers=headers)
-        assert response.status_code == 401
-
-    def test_guest_access_with_whitespace_token(self, test_client):
-        """Test guest access with whitespace-only token."""
-        headers = {"Authorization": "Bearer   "}
-        response = test_client.get("/charts/student-distribution", headers=headers)
-        assert response.status_code == 401
-
-    def test_guest_access_with_wrong_auth_scheme(self, test_client):
-        """Test guest access with wrong authentication scheme."""
-        headers = {"Authorization": "Basic dXNlcjpwYXNz"}  # Basic auth instead of Bearer
-        response = test_client.get("/charts/student-distribution", headers=headers)
-        assert response.status_code == 401
-
-    def test_guest_access_with_incomplete_bearer_token(self, test_client):
-        """Test guest access with incomplete Bearer token."""
-        headers = {"Authorization": "Bearer"}
-        response = test_client.get("/charts/student-distribution", headers=headers)
-        assert response.status_code == 401
-
-class TestChartsGuestAccessPerformance:
-    """Performance tests for guest access scenarios."""
-
-    def test_guest_access_response_time(self, test_client):
-        """Test that guest access responses are reasonably fast."""
-        import time
-
-        start_time = time.time()
-        response = test_client.get("/charts/student-distribution")
-        end_time = time.time()
-
-        # Should respond within 2 seconds even for unauthorized access
-        assert (end_time - start_time) < 2.0
-        # Should return proper error status
-        assert response.status_code in [401, 403]
-
-    def test_public_charts_access_response_time(self, test_client):
-        """Test that public charts access is reasonably fast."""
-        import time
-
-        start_time = time.time()
-        response = test_client.get("/charts/public/student-distribution")
-        end_time = time.time()
-
-        # Should respond within 2 seconds for public access
-        assert (end_time - start_time) < 2.0
-        # Should return successful response
-        assert response.status_code == 200
-
-    def test_guest_access_concurrent_requests(self, test_client):
-        """Test handling of concurrent guest access requests."""
-        def make_guest_request():
-            return test_client.get("/charts/student-distribution")
-
-        import concurrent.futures
-
-        # Make multiple concurrent guest requests
-        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-            futures = [executor.submit(make_guest_request) for _ in range(5)]
-            responses = [future.result() for future in concurrent.futures.as_completed(futures)]
-
-        # All requests should return consistent error codes
-        assert all(response.status_code in [401, 403] for response in responses)
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])

@@ -7,7 +7,6 @@ This module provides thorough testing for the CSV driver utility including:
 - Tests for CSV file parsing and validation
 - Tests for data transformation and sanitization
 - Tests for database operations and error handling
-- Tests for guest user permissions in CSV import functionality
 - Performance tests for large file handling
 - Error handling and edge case coverage
 """
@@ -670,10 +669,10 @@ class TestDatabaseOperations:
 
 
 class TestCSVDataAccess:
-    """Test guest user access to CSV functionality."""
+    """Test CSV parsing and data cleaning."""
 
-    def test_guest_user_csv_parsing_access(self):
-        """Test that guest users can parse CSV files."""
+    def test_csv_parsing_access(self):
+        """Test that CSV files can be parsed without database access."""
         utility = DriverCSVUtility()
 
         with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as f:
@@ -682,7 +681,6 @@ class TestCSVDataAccess:
             temp_path = Path(f.name)
 
         try:
-            # Guest users should be able to parse CSV files
             records, errors = utility.parse_csv_file(temp_path)
 
             assert isinstance(records, list)
@@ -696,7 +694,7 @@ class TestCSVDataAccess:
             temp_path.unlink()
 
     def test_driver_data_cleaning(self):
-        """Test that guest users can clean CSV data."""
+        """Test cleaning of driver CSV data."""
         utility = DriverCSVUtility()
 
         row = {
@@ -705,7 +703,7 @@ class TestCSVDataAccess:
             'status': 'active'
         }
 
-        # Guest users should be able to clean data
+        # Data cleaning is independent of authentication and database access.
         cleaned = utility.clean_driver_data(row)
 
         assert cleaned['name'] == 'John Doe'

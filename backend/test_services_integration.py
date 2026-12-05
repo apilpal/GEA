@@ -7,11 +7,11 @@ and business logic to ensure end-to-end functionality.
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
-from backend.services.student_service import StudentService
-from backend.services.driver_service import DriverService
-from backend.services.report_service import ReportService
-from backend.services.chart_service import ChartService
-from backend.models import CreateStudentRequest, CreateDriverRequest, UpdateStudentRequest
+from src.services.student_service import StudentService
+from src.services.driver_service import DriverService
+from src.services.report_service import ReportService
+from src.services.chart_service import ChartService
+from src.core.models import CreateStudentRequest, CreateDriverRequest, UpdateStudentRequest
 
 @pytest.fixture
 async def sample_integration_data(test_db: AsyncSession):

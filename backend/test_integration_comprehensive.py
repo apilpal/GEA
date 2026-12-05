@@ -32,23 +32,24 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 # Import core application modules
-from core.config.config import config
-from core.models import (
+from src.core.config.config import config
+from src.core.models import (
     Student, Driver, User, UserRole, CreateUserRequest,
     CreateStudentRequest, UpdateStudentRequest,
     CreateDriverRequest, UpdateDriverRequest,
     LoginRequest, TokenResponse, HealthResponse
 )
-from services.student_service import StudentService
-from services.driver_service import DriverService
-from services.csv_sync_service import sync_all_drivers
-from utils.auth_utils import get_db, hash_password, get_current_active_user
-from main import create_app
+from src.services.student_service import StudentService
+from src.services.driver_service import DriverService
+from src.services.csv_sync_service import sync_all_drivers
+from src.core.models import get_db
+from src.utils.auth_utils import hash_password, get_current_active_user
+from src.main import create_app
 
 
 class IntegrationTestFramework:
@@ -60,6 +61,14 @@ class IntegrationTestFramework:
         self.test_drivers = []
         self.tokens = {}
         self.session_data = {}
+
+    def reset_test_state(self):
+        """Clear references so test data cannot leak between tests."""
+        self.test_users.clear()
+        self.test_students.clear()
+        self.test_drivers.clear()
+        self.tokens.clear()
+        self.session_data.clear()
 
     async def setup_test_data(self, db: AsyncSession):
         """Set up comprehensive test data for integration tests."""
@@ -205,47 +214,47 @@ test_framework = IntegrationTestFramework()
 
 
 # Test Fixtures
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create event loop for async tests."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture
 async def test_engine():
-    """Create test database engine."""
-    # Use in-memory SQLite for fast integration tests
+    """Create an isolated in-memory database for one integration test."""
+    from core.models import Base
+
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",
         echo=False,
-        future=True
+        future=True,
     )
-
-    # Create tables
-    from core.models import Base
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    yield engine
-
-    await engine.dispose()
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        yield engine
+    finally:
+        await engine.dispose()
 
 
 @pytest_asyncio.fixture
 async def test_db(test_engine):
-    """Create test database session."""
+    """Create integration data and clean it up after the test."""
+    test_framework.reset_test_state()
     async_session = sessionmaker(
-        test_engine, class_=AsyncSession, expire_on_commit=False
+        test_engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
     )
-
     async with async_session() as session:
-        # Set up test data
-        await test_framework.setup_test_data(session)
-        yield session
-        # Clean up test data
-        await test_framework.cleanup_test_data(session)
+        setup_completed = False
+        try:
+            await test_framework.setup_test_data(session)
+            setup_completed = True
+            yield session
+        finally:
+            try:
+                if setup_completed:
+                    await test_framework.cleanup_test_data(session)
+                elif session.in_transaction():
+                    await session.rollback()
+            finally:
+                test_framework.reset_test_state()
 
 
 @pytest.fixture
@@ -263,7 +272,7 @@ def test_client(test_app):
 @pytest_asyncio.fixture
 async def async_client(test_app):
     """Create async test client for HTTP requests."""
-    async with AsyncClient(app=test_app, base_url="http://testserver") as client:
+    async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://testserver") as client:
         yield client
 
 
@@ -317,62 +326,6 @@ class TestAuthenticationWorkflowIntegration:
         # 6. Verify old token no longer works
         response = await async_client.get("/api/auth/me", headers={"Authorization": f"Bearer {access_token}"})
         assert response.status_code == 401
-
-    @pytest.mark.asyncio
-    async def test_guest_user_complete_workflow(self, async_client, test_db):
-        """Test complete guest user workflow from creation to conversion."""
-        # 1. Create guest user
-        response = await async_client.post("/api/auth/guest")
-        assert response.status_code == 200
-
-        data = response.json()
-        assert data["is_guest"] is True
-        assert "access_token" in data
-        assert "guest_id" in data
-
-        guest_token = data["access_token"]
-        guest_id = data["guest_id"]
-
-        # 2. Access guest dashboard
-        headers = {"Authorization": f"Bearer {guest_token}"}
-        response = await async_client.get("/api/auth/guest/dashboard", headers=headers)
-        assert response.status_code == 200
-
-        dashboard_data = response.json()
-        assert dashboard_data["guest_access"] is True
-        assert "permissions" in dashboard_data
-
-        # 3. Convert guest to registered user
-        conversion_data = {
-            "guest_id": guest_id,
-            "username": "new_registered_user",
-            "email": "newuser@test.com",
-            "password": "newpassword123"
-        }
-
-        response = await async_client.post("/api/auth/convert-guest", json=conversion_data, headers=headers)
-        assert response.status_code == 200
-
-        converted_user = response.json()
-        assert converted_user["username"] == "new_registered_user"
-        assert converted_user["email"] == "newuser@test.com"
-        assert converted_user["role"] == "student"  # Default role for converted guests
-
-        # 4. Verify old guest token no longer works for guest endpoints
-        response = await async_client.get("/api/auth/guest/dashboard", headers=headers)
-        assert response.status_code == 403  # Forbidden for non-guest users
-
-        # 5. Verify new registered user can login
-        login_data = {
-            "username_or_email": "newuser@test.com",
-            "password": "newpassword123"
-        }
-
-        response = await async_client.post("/api/auth/login", json=login_data)
-        assert response.status_code == 200
-
-        login_response = response.json()
-        assert login_response["user"]["username"] == "new_registered_user"
 
     @pytest.mark.asyncio
     async def test_invalid_credentials_flow(self, async_client, test_db):
@@ -438,10 +391,6 @@ class TestAuthenticationWorkflowIntegration:
 
         response = await async_client.get("/api/drivers/", headers=teacher_headers)
         assert response.status_code == 200
-
-        # Teacher should not access admin cleanup functions
-        response = await async_client.post("/api/auth/cleanup-guests", headers=teacher_headers)
-        assert response.status_code == 403  # Forbidden
 
 
 class TestCRUDOperationsIntegration:
@@ -867,71 +816,6 @@ class TestEndToEndUserJourneys:
 
         # Phase 8: Logout
         response = await async_client.post("/api/auth/logout", headers=headers)
-        assert response.status_code == 200
-
-    @pytest.mark.asyncio
-    async def test_guest_to_registered_user_journey(self, async_client, test_db):
-        """Test complete guest user to registered user journey."""
-        # Phase 1: Guest User Creation
-        response = await async_client.post("/api/auth/guest")
-        assert response.status_code == 200
-
-        guest_data = response.json()
-        guest_token = guest_data["access_token"]
-        guest_id = guest_data["guest_id"]
-        guest_headers = {"Authorization": f"Bearer {guest_token}"}
-
-        # Phase 2: Guest Data Exploration
-        # Access guest dashboard
-        response = await async_client.get("/api/auth/guest/dashboard", headers=guest_headers)
-        assert response.status_code == 200
-
-        # View limited student data
-        response = await async_client.get("/api/students/", headers=guest_headers)
-        assert response.status_code == 200
-
-        # Phase 3: Guest to Registered Conversion
-        conversion_data = {
-            "guest_id": guest_id,
-            "username": "journey_test_user",
-            "email": "journey@test.com",
-            "password": "journeypass123"
-        }
-
-        response = await async_client.post("/api/auth/convert-guest", json=conversion_data, headers=guest_headers)
-        assert response.status_code == 200
-
-        converted_user = response.json()
-        assert converted_user["username"] == "journey_test_user"
-
-        # Phase 4: Registered User Operations
-        # Login as registered user
-        login_data = {
-            "username_or_email": "journey@test.com",
-            "password": "journeypass123"
-        }
-
-        response = await async_client.post("/api/auth/login", json=login_data)
-        assert response.status_code == 200
-
-        registered_token = response.json()["access_token"]
-        registered_headers = {"Authorization": f"Bearer {registered_token}"}
-
-        # Phase 5: Full Access Operations
-        # Should now have access to all endpoints
-        response = await async_client.get("/api/students/", headers=registered_headers)
-        assert response.status_code == 200
-
-        response = await async_client.get("/api/drivers/", headers=registered_headers)
-        assert response.status_code == 200
-
-        # Phase 6: Session Management
-        # Test token refresh
-        response = await async_client.post("/api/auth/refresh", headers=registered_headers)
-        assert response.status_code == 200
-
-        # Test logout
-        response = await async_client.post("/api/auth/logout", headers=registered_headers)
         assert response.status_code == 200
 
     @pytest.mark.asyncio
@@ -1381,7 +1265,7 @@ class TestPerformanceAndLoadIntegration:
                 "name": f"Bulk Student {i}",
                 "father_name": f"Bulk Father {i}",
                 "class_name": "10A",
-                "mobile": f"9876550{i"03d"}",
+                "mobile": f"9876550{i:03d}",
                 "address": f"Bulk Address {i}",
                 "route": "Route 1"
             }
@@ -1434,7 +1318,7 @@ class TestPerformanceAndLoadIntegration:
                 "name": f"SearchPerf Student {i}",
                 "father_name": f"SearchPerf Father {i}",
                 "class_name": "12A",
-                "mobile": f"9876560{i"03d"}",
+                "mobile": f"9876560{i:03d}",
                 "address": f"SearchPerf Address {i}",
                 "route": "Route 2"
             }
@@ -1490,7 +1374,7 @@ class TestPerformanceAndLoadIntegration:
                 "name": f"Session Student {session_id}",
                 "father_name": f"Session Father {session_id}",
                 "class_name": "10A",
-                "mobile": f"9876570{session_id"03d"}",
+                "mobile": f"9876570{session_id:03d}",
                 "address": f"Session Address {session_id}",
                 "route": "Route 1"
             }

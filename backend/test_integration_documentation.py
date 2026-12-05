@@ -65,43 +65,6 @@ class TestFeatureIntegration:
         await async_client.delete(f"/api/students/{student_id}", headers=headers)
 ```
 
-AUTHENTICATION INTEGRATION TESTS
-===============================
-
-Testing authentication workflows across the application:
-
-```python
-@pytest.mark.asyncio
-async def test_guest_to_registered_workflow(self, async_client, test_db):
-    \"\"\"Test complete guest user to registered user conversion.\"\"\"
-    # Phase 1: Create guest user
-    response = await async_client.post("/api/auth/guest")
-    guest_data = response.json()
-    guest_token = guest_data["access_token"]
-    guest_headers = {"Authorization": f"Bearer {guest_token}"}
-
-    # Phase 2: Explore as guest
-    response = await async_client.get("/api/auth/guest/dashboard", headers=guest_headers)
-    assert response.status_code == 200
-
-    # Phase 3: Convert to registered user
-    conversion_data = {
-        "guest_id": guest_data["guest_id"],
-        "username": "new_user",
-        "email": "new@example.com",
-        "password": "password123"
-    }
-    response = await async_client.post("/api/auth/convert-guest",
-                                     json=conversion_data,
-                                     headers=guest_headers)
-    assert response.status_code == 200
-
-    # Phase 4: Verify registered user access
-    login_data = {"username_or_email": "new@example.com", "password": "password123"}
-    response = await async_client.post("/api/auth/login", json=login_data)
-    assert response.status_code == 200
-```
-
 CRUD OPERATIONS INTEGRATION TESTS
 =================================
 
@@ -616,14 +579,6 @@ async def authenticate_user(async_client, email: str, password: str) -> str:
     return response.json()["access_token"]
 
 
-async def create_guest_user(async_client) -> tuple:
-    """Helper function to create guest user and return token and ID."""
-    response = await async_client.post("/api/auth/guest")
-    assert response.status_code == 200
-    data = response.json()
-    return data["access_token"], data["guest_id"]
-
-
 async def cleanup_student(async_client, headers: dict, student_id: int):
     """Helper function to cleanup test student."""
     response = await async_client.delete(f"/api/students/{student_id}", headers=headers)
@@ -691,7 +646,6 @@ Recommendations:
 __all__ = [
     "IntegrationTestExamples",
     "authenticate_user",
-    "create_guest_user",
     "cleanup_student",
     "cleanup_driver",
     "measure_performance",

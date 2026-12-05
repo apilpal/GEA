@@ -7,8 +7,8 @@ student-driver associations, revenue analysis, and analytics.
 
 import pytest
 from fastapi.testclient import TestClient
-from backend.main import app
-from backend.models import CreateStudentRequest, CreateDriverRequest
+from src.main import app
+from src.core.models import CreateStudentRequest, CreateDriverRequest
 
 @pytest.fixture
 def client():
@@ -287,35 +287,35 @@ class TestReportsRouter:
             if "total_revenue" in data:
                 assert data["total_revenue"] is not None
 
-class TestReportsRouterGuestAccess:
-    """Test suite for guest access to reports endpoints."""
+class TestReportsRouterUnauthenticatedAccess:
+    """Test suite for unauthenticated access to reports endpoints."""
 
-    def test_guest_cannot_access_reports_summary(self, client):
-        """Test that guest users cannot access reports summary without authentication."""
+    def test_unauthenticated_cannot_access_reports_summary(self, client):
+        """Test that unauthenticated users cannot access reports summary without authentication."""
         response = client.get("/api/reports/summary")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_students_by_driver(self, client):
-        """Test that guest users cannot access students by driver report."""
+    def test_unauthenticated_cannot_access_students_by_driver(self, client):
+        """Test that unauthenticated users cannot access students by driver report."""
         response = client.get("/api/reports/students-by-driver")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_revenue_analysis(self, client):
-        """Test that guest users cannot access revenue analysis report."""
+    def test_unauthenticated_cannot_access_revenue_analysis(self, client):
+        """Test that unauthenticated users cannot access revenue analysis report."""
         response = client.get("/api/reports/revenue-analysis")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_driver_student_stats(self, client):
-        """Test that guest users cannot access driver student statistics."""
+    def test_unauthenticated_cannot_access_driver_student_stats(self, client):
+        """Test that unauthenticated users cannot access driver student statistics."""
         response = client.get("/api/reports/driver-student-stats")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_reports_with_invalid_token(self, client):
-        """Test that guest users with invalid tokens cannot access report endpoints."""
+    def test_unauthenticated_cannot_access_reports_with_invalid_token(self, client):
+        """Test that unauthenticated users with invalid tokens cannot access report endpoints."""
         headers = {"Authorization": "Bearer invalid_token"}
 
         endpoints = [
@@ -329,8 +329,8 @@ class TestReportsRouterGuestAccess:
             response = client.get(endpoint, headers=headers)
             assert response.status_code == 401
 
-    def test_guest_reports_access_rate_limiting(self, client):
-        """Test that guest access attempts to reports are properly rate limited."""
+    def test_unauthenticated_reports_access_rate_limiting(self, client):
+        """Test that unauthenticated access attempts to reports are properly rate limited."""
         # Make multiple requests rapidly
         responses = []
 
@@ -341,8 +341,8 @@ class TestReportsRouterGuestAccess:
         # All should be unauthorized/forbidden, but not crash
         assert all(status in [401, 403, 429] for status in responses)
 
-    def test_guest_cannot_access_reports_with_malformed_token(self, client):
-        """Test that guest users with malformed tokens cannot access report endpoints."""
+    def test_unauthenticated_cannot_access_reports_with_malformed_token(self, client):
+        """Test that unauthenticated users with malformed tokens cannot access report endpoints."""
         headers = {"Authorization": "Bearer malformed.token.here"}
 
         endpoints = [
@@ -356,8 +356,8 @@ class TestReportsRouterGuestAccess:
             response = client.get(endpoint, headers=headers)
             assert response.status_code == 401
 
-    def test_guest_cannot_access_reports_with_expired_token(self, client):
-        """Test that guest users with expired tokens cannot access report endpoints."""
+    def test_unauthenticated_cannot_access_reports_with_expired_token(self, client):
+        """Test that unauthenticated users with expired tokens cannot access report endpoints."""
         headers = {"Authorization": "Bearer expired_token"}
 
         endpoints = [
@@ -371,8 +371,8 @@ class TestReportsRouterGuestAccess:
             response = client.get(endpoint, headers=headers)
             assert response.status_code == 401
 
-    def test_guest_reports_error_responses_structure(self, client):
-        """Test that guest error responses for reports have proper structure."""
+    def test_unauthenticated_reports_error_responses_structure(self, client):
+        """Test that unauthenticated error responses for reports have proper structure."""
         response = client.get("/api/reports/summary")
 
         if response.status_code in [401, 403]:
@@ -381,23 +381,23 @@ class TestReportsRouterGuestAccess:
             assert isinstance(data["detail"], str)
             assert len(data["detail"]) > 0
 
-class TestReportsGuestFirstArchitectureIntegration:
-    """Integration tests for guest-first architecture with reports endpoints."""
+class TestReportsUnauthenticatedFirstArchitectureIntegration:
+    """Integration tests for unauthenticated-first architecture with reports endpoints."""
 
-    def test_guest_access_workflow_isolation(self, client):
-        """Test that guest access attempts don't interfere with regular operations."""
-        # Guest tries to access reports (should fail)
-        guest_response = client.get("/api/reports/summary")
-        assert guest_response.status_code in [401, 403]
+    def test_unauthenticated_access_workflow_isolation(self, client):
+        """Test that unauthenticated access attempts don't interfere with regular operations."""
+        # Unauthenticated tries to access reports (should fail)
+        unauthenticated_response = client.get("/api/reports/summary")
+        assert unauthenticated_response.status_code in [401, 403]
 
         # Regular operation should still work (assuming no auth required for this test)
-        # This tests that failed guest attempts don't break the system
+        # This tests that failed unauthenticated attempts don't break the system
         list_response = client.get("/api/reports/summary")
         # Should handle gracefully even if auth is required
         assert list_response.status_code in [200, 401, 403]
 
-    def test_guest_access_security_headers(self, client):
-        """Test that security headers are present in guest access responses for reports."""
+    def test_unauthenticated_access_security_headers(self, client):
+        """Test that security headers are present in unauthenticated access responses for reports."""
         response = client.get("/api/reports/summary")
 
         # Check for security-related headers
@@ -413,38 +413,38 @@ class TestReportsGuestFirstArchitectureIntegration:
                 # Header is present, which is good for security
                 pass
 
-class TestReportsGuestAccessEdgeCases:
-    """Edge cases and boundary conditions for guest access to reports."""
+class TestReportsUnauthenticatedAccessEdgeCases:
+    """Edge cases and boundary conditions for unauthenticated access to reports."""
 
-    def test_guest_access_with_empty_headers(self, client):
-        """Test guest access with empty authorization headers."""
+    def test_unauthenticated_access_with_empty_headers(self, client):
+        """Test unauthenticated access with empty authorization headers."""
         headers = {"Authorization": ""}
         response = client.get("/api/reports/summary", headers=headers)
         assert response.status_code == 401
 
-    def test_guest_access_with_whitespace_token(self, client):
-        """Test guest access with whitespace-only token."""
+    def test_unauthenticated_access_with_whitespace_token(self, client):
+        """Test unauthenticated access with whitespace-only token."""
         headers = {"Authorization": "Bearer   "}
         response = client.get("/api/reports/summary", headers=headers)
         assert response.status_code == 401
 
-    def test_guest_access_with_wrong_auth_scheme(self, client):
-        """Test guest access with wrong authentication scheme."""
+    def test_unauthenticated_access_with_wrong_auth_scheme(self, client):
+        """Test unauthenticated access with wrong authentication scheme."""
         headers = {"Authorization": "Basic dXNlcjpwYXNz"}  # Basic auth instead of Bearer
         response = client.get("/api/reports/summary", headers=headers)
         assert response.status_code == 401
 
-    def test_guest_access_with_incomplete_bearer_token(self, client):
-        """Test guest access with incomplete Bearer token."""
+    def test_unauthenticated_access_with_incomplete_bearer_token(self, client):
+        """Test unauthenticated access with incomplete Bearer token."""
         headers = {"Authorization": "Bearer"}
         response = client.get("/api/reports/summary", headers=headers)
         assert response.status_code == 401
 
-class TestReportsGuestAccessPerformance:
-    """Performance tests for guest access scenarios."""
+class TestReportsUnauthenticatedAccessPerformance:
+    """Performance tests for unauthenticated access scenarios."""
 
-    def test_guest_access_response_time(self, client):
-        """Test that guest access responses are reasonably fast."""
+    def test_unauthenticated_access_response_time(self, client):
+        """Test that unauthenticated access responses are reasonably fast."""
         import time
 
         start_time = time.time()
@@ -456,16 +456,16 @@ class TestReportsGuestAccessPerformance:
         # Should return proper error status
         assert response.status_code in [401, 403]
 
-    def test_guest_access_concurrent_requests(self, client):
-        """Test handling of concurrent guest access requests."""
-        def make_guest_request():
+    def test_unauthenticated_access_concurrent_requests(self, client):
+        """Test handling of concurrent unauthenticated access requests."""
+        def make_unauthenticated_request():
             return client.get("/api/reports/summary")
 
         import concurrent.futures
 
-        # Make multiple concurrent guest requests
+        # Make multiple concurrent unauthenticated requests
         with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-            futures = [executor.submit(make_guest_request) for _ in range(5)]
+            futures = [executor.submit(make_unauthenticated_request) for _ in range(5)]
             responses = [future.result() for future in concurrent.futures.as_completed(futures)]
 
         # All requests should return consistent error codes
