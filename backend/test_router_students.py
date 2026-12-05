@@ -8,8 +8,8 @@ search functionality, pagination, and error handling at the API level.
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from backend.main import app
-from backend.models import Student, CreateStudentRequest, UpdateStudentRequest
+from src.main import app
+from src.core.models import Student, CreateStudentRequest, UpdateStudentRequest
 
 @pytest.fixture
 def client():
@@ -212,79 +212,79 @@ class TestStudentRouter:
         response = client.post("/api/students", json=invalid_data)
         assert response.status_code == 400  # Should be validation error
 
-class TestStudentRouterGuestAccess:
-    """Test suite for guest access to student endpoints."""
+class TestStudentRouterUnauthenticatedAccess:
+    """Test suite for unauthenticated access to student endpoints."""
 
-    def test_guest_cannot_access_students_list(self, client):
-        """Test that guest users cannot access students list without authentication."""
+    def test_unauthenticated_cannot_access_students_list(self, client):
+        """Test that unauthenticated users cannot access students list without authentication."""
         response = client.get("/api/students")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_student_by_id(self, client):
-        """Test that guest users cannot access individual student records."""
+    def test_unauthenticated_cannot_access_student_by_id(self, client):
+        """Test that unauthenticated users cannot access individual student records."""
         response = client.get("/api/students/1")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_create_student(self, client):
-        """Test that guest users cannot create new students."""
+    def test_unauthenticated_cannot_create_student(self, client):
+        """Test that unauthenticated users cannot create new students."""
         student_data = {
-            "name": "Guest Student",
-            "father_name": "Guest Father",
+            "name": "Unauthenticated Student",
+            "father_name": "Unauthenticated Father",
             "class_": "10",
             "mobile": "9876543210",
             "route": "I",
             "fees": 1000.0,
-            "address": "Guest Address"
+            "address": "Unauthenticated Address"
         }
         response = client.post("/api/students", json=student_data)
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_update_student(self, client):
-        """Test that guest users cannot update student records."""
+    def test_unauthenticated_cannot_update_student(self, client):
+        """Test that unauthenticated users cannot update student records."""
         update_data = {"name": "Updated Name"}
         response = client.put("/api/students/1", json=update_data)
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_delete_student(self, client):
-        """Test that guest users cannot delete student records."""
+    def test_unauthenticated_cannot_delete_student(self, client):
+        """Test that unauthenticated users cannot delete student records."""
         response = client.delete("/api/students/1")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_search_students(self, client):
-        """Test that guest users cannot search students."""
+    def test_unauthenticated_cannot_search_students(self, client):
+        """Test that unauthenticated users cannot search students."""
         response = client.get("/api/students/search/?q=test")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_students_with_invalid_token(self, client):
-        """Test that guest users with invalid tokens cannot access student endpoints."""
+    def test_unauthenticated_cannot_access_students_with_invalid_token(self, client):
+        """Test that unauthenticated users with invalid tokens cannot access student endpoints."""
         headers = {"Authorization": "Bearer invalid_token"}
         response = client.get("/api/students", headers=headers)
         # Should be unauthorized (401)
         assert response.status_code == 401
 
-    def test_guest_cannot_access_students_with_malformed_token(self, client):
-        """Test that guest users with malformed tokens cannot access student endpoints."""
+    def test_unauthenticated_cannot_access_students_with_malformed_token(self, client):
+        """Test that unauthenticated users with malformed tokens cannot access student endpoints."""
         headers = {"Authorization": "Bearer malformed.token.here"}
         response = client.get("/api/students", headers=headers)
         # Should be unauthorized (401)
         assert response.status_code == 401
 
-    def test_guest_cannot_access_students_with_expired_token(self, client):
-        """Test that guest users with expired tokens cannot access student endpoints."""
+    def test_unauthenticated_cannot_access_students_with_expired_token(self, client):
+        """Test that unauthenticated users with expired tokens cannot access student endpoints."""
         # Create an expired token (this would need to be mocked in real implementation)
         headers = {"Authorization": "Bearer expired_token"}
         response = client.get("/api/students", headers=headers)
         # Should be unauthorized (401)
         assert response.status_code == 401
 
-    def test_guest_access_rate_limiting(self, client):
-        """Test that guest access attempts are properly rate limited."""
+    def test_unauthenticated_access_rate_limiting(self, client):
+        """Test that unauthenticated access attempts are properly rate limited."""
         # Make multiple requests rapidly
         responses = []
         for i in range(10):

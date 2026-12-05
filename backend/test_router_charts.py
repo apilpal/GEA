@@ -7,8 +7,8 @@ ensuring proper data formatting for frontend charting libraries.
 
 import pytest
 from fastapi.testclient import TestClient
-from backend.main import app
-from backend.models import CreateStudentRequest, CreateDriverRequest
+from src.main import app
+from src.core.models import CreateStudentRequest, CreateDriverRequest
 
 @pytest.fixture
 def client():
@@ -328,157 +328,24 @@ class TestChartsRouter:
         expected_order = ["Route A", "Route B", "Route C"]  # 5, 3, 2 students
         assert data["labels"] == expected_order
 
-class TestChartsRouterGuestAccess:
-    """Test suite for guest access to charts endpoints."""
 
-    def test_guest_cannot_access_regular_chart_endpoints(self, client):
-        """Test that guest users cannot access regular chart endpoints without authentication."""
+
+class TestChartsUnauthenticatedAccess:
+    """Protected chart endpoints reject unauthenticated requests."""
+
+    def test_regular_chart_endpoints_require_authentication(self, client):
         endpoints = [
             "/api/charts/student-distribution",
             "/api/charts/revenue-by-driver",
-            "/api/charts/revenue-by-class"
+            "/api/charts/revenue-by-class",
         ]
-
         for endpoint in endpoints:
             response = client.get(endpoint)
-            # Should be unauthorized (401) or forbidden (403)
-            assert response.status_code in [401, 403], f"Failed for endpoint: {endpoint}"
+            assert response.status_code in [401, 403]
 
-    def test_guest_can_access_public_chart_endpoints(self, client):
-        """Test that guest users can access public chart endpoints."""
-        public_endpoints = [
-            "/api/charts/public/student-distribution",
-            "/api/charts/public/revenue-by-driver",
-            "/api/charts/public/revenue-by-class"
-        ]
-
-        for endpoint in public_endpoints:
-            response = client.get(endpoint)
-            # Should be allowed for guest users
-            assert response.status_code == 200, f"Failed for endpoint: {endpoint}"
-
-            data = response.json()
-            # Should have proper chart structure
-            assert "labels" in data
-            assert "values" in data
-            assert "colors" in data
-            assert "type" in data
-
-    def test_public_charts_data_consistency(self, client):
-        """Test that public chart data is consistent."""
-        # Get data from all public chart endpoints
-        student_dist = client.get("/api/charts/public/student-distribution").json()
-        revenue_driver = client.get("/api/charts/public/revenue-by-driver").json()
-        revenue_class = client.get("/api/charts/public/revenue-by-class").json()
-
-        # All should have the same basic structure
-        for chart_data in [student_dist, revenue_driver, revenue_class]:
-            assert "labels" in chart_data
-            assert "values" in chart_data
-            assert "colors" in chart_data
-            assert "type" in chart_data
-            assert isinstance(chart_data["labels"], list)
-            assert isinstance(chart_data["values"], list)
-            assert isinstance(chart_data["colors"], list)
-            assert len(chart_data["labels"]) == len(chart_data["values"])
-            assert len(chart_data["values"]) == len(chart_data["colors"])
-
-    def test_public_charts_response_format(self, client):
-        """Test that public chart responses have correct format for frontend."""
-        endpoints = [
-            "/api/charts/public/student-distribution",
-            "/api/charts/public/revenue-by-driver",
-            "/api/charts/public/revenue-by-class"
-        ]
-
-        for endpoint in endpoints:
-            response = client.get(endpoint)
-            assert response.status_code == 200
-            data = response.json()
-
-            # Should be valid JSON object
-            assert isinstance(data, dict)
-
-            # Required fields
-            required_fields = ["labels", "values", "colors", "type"]
-            for field in required_fields:
-                assert field in data
-
-            # Labels should be strings
-            assert all(isinstance(label, str) for label in data["labels"])
-
-            # Values should be numbers
-            assert all(isinstance(value, (int, float)) for value in data["values"])
-
-            # Colors should be strings (hex codes or color names)
-            assert all(isinstance(color, str) for color in data["colors"])
-
-            # Type should be valid chart type
-            assert data["type"] in ["bar", "pie", "line", "doughnut"]
-
-    def test_guest_cannot_access_charts_with_invalid_token(self, client):
-        """Test that guest users with invalid tokens cannot access chart endpoints."""
-        headers = {"Authorization": "Bearer invalid_token"}
-
-        endpoints = [
-            "/api/charts/student-distribution",
-            "/api/charts/revenue-by-driver",
-            "/api/charts/revenue-by-class"
-        ]
-
-        for endpoint in endpoints:
-            response = client.get(endpoint, headers=headers)
-            assert response.status_code == 401
-
-    def test_public_charts_rate_limiting(self, client):
-        """Test that public chart access is properly rate limited."""
-        # Make multiple requests rapidly to public chart endpoints
-        responses = []
-
-        for i in range(10):
-            response = client.get("/api/charts/public/student-distribution")
-            responses.append(response.status_code)
-
-        # Should be successful or rate limited gracefully
-        assert all(status in [200, 429] for status in responses)
-
-    def test_public_charts_empty_database(self, client):
-        """Test public chart endpoints with empty database."""
-        endpoints = [
-            "/api/charts/public/student-distribution",
-            "/api/charts/public/revenue-by-driver",
-            "/api/charts/public/revenue-by-class"
-        ]
-
-        for endpoint in endpoints:
-            response = client.get(endpoint)
-            assert response.status_code == 200
-            data = response.json()
-
-            # Should return empty chart data or minimal data
-            assert "labels" in data
-            assert "values" in data
-            assert "colors" in data
-            assert "type" in data
-
-            # Arrays should be empty or have minimal data
-            assert isinstance(data["labels"], list)
-            assert isinstance(data["values"], list)
-            assert isinstance(data["colors"], list)
-
-    def test_public_charts_color_generation(self, client):
-        """Test that colors are properly generated for public charts."""
-        response = client.get("/api/charts/public/student-distribution")
-        assert response.status_code == 200
-        data = response.json()
-
-        # Should have colors for each data point
-        assert len(data["colors"]) == len(data["labels"])
-
-        # Colors should be valid strings
-        for color in data["colors"]:
-            assert isinstance(color, str)
-            assert len(color) > 0
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+    def test_malformed_token_is_rejected(self, client):
+        headers = {"Authorization": "Bearer malformed.token.here"}
+        response = client.get(
+            "/api/charts/student-distribution", headers=headers
+        )
+        assert response.status_code == 401

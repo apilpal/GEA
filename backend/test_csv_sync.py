@@ -6,7 +6,6 @@ This module provides thorough testing for the CSV sync service including:
 - Unit tests for CSVSyncer class functionality
 - Integration tests for database operations
 - Tests for CSV parsing and validation
-- Tests for guest user access permissions
 - Performance tests for large file handling
 - Error handling and edge case coverage
 """
@@ -804,7 +803,6 @@ def main():
         TestCSVFileReading,
         TestSyncResultReporting,
         TestCSVSyncUtilityIntegration,
-        TestGuestUserCSVAccess,
         TestCSVPerformance,
         TestErrorHandling
     ]

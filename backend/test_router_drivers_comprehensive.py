@@ -11,6 +11,7 @@ This module provides extensive testing for all driver management endpoints inclu
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 import json
 import time
@@ -35,14 +36,7 @@ from services.driver_service import DriverService
 # Test database URL
 TEST_DATABASE_URL = "sqlite+aiosqlite:///./test_drivers_comprehensive.db"
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture
 async def test_engine():
     """Create a test database engine for comprehensive drivers tests."""
     engine = create_async_engine(
@@ -60,25 +54,24 @@ async def test_engine():
     # Drop tables after tests
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_db(test_engine):
-    """Create a test database session with transaction rollback."""
-    SessionLocalTest = sessionmaker(
-        expire_on_commit=False,
-        class_=AsyncSession,
-        bind=test_engine
-    )
-    session = SessionLocalTest()
-
-    # Start a transaction for this test
-    async with session.begin():
+    """Provide a session isolated by an outer transaction and savepoints."""
+    async with test_engine.connect() as connection:
+        outer_transaction = await connection.begin()
+        session = AsyncSession(
+            bind=connection,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
         try:
             yield session
         finally:
-            # Rollback transaction to isolate tests
-            await session.rollback()
             await session.close()
+            if outer_transaction.is_active:
+                await outer_transaction.rollback()
 
 @pytest.fixture
 def test_client():
@@ -86,7 +79,7 @@ def test_client():
     client = TestClient(app)
     return client
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def sample_drivers(test_db):
     """Create sample drivers for testing."""
     drivers_data = [
@@ -776,223 +769,3 @@ class TestDriverStatusManagement:
         response = test_client.post("/drivers/", json=driver_data)
         # Should reject invalid status
         assert response.status_code in [200, 422]
-
-class TestDriversGuestAccess:
-    """Comprehensive tests for guest access to driver endpoints."""
-
-    def test_guest_cannot_access_drivers_list(self, test_client):
-        """Test that guest users cannot access drivers list without authentication."""
-        response = test_client.get("/drivers/")
-        # Should be unauthorized (401) or forbidden (403)
-        assert response.status_code in [401, 403]
-
-    def test_guest_cannot_access_driver_info(self, test_client):
-        """Test that guest users cannot access detailed driver information."""
-        response = test_client.get("/drivers/Driver Alice/info")
-        # Should be unauthorized (401) or forbidden (403)
-        assert response.status_code in [401, 403]
-
-    def test_guest_cannot_create_driver(self, test_client):
-        """Test that guest users cannot create new drivers."""
-        driver_data = {
-            "name": "Guest Driver",
-            "route": "Guest Route",
-            "vehicle_number": "GUEST001",
-            "contact_number": "9876543210",
-            "license_number": "GUESTLIC001",
-            "experience_years": 2
-        }
-        response = test_client.post("/drivers/", json=driver_data)
-        # Should be unauthorized (401) or forbidden (403)
-        assert response.status_code in [401, 403]
-
-    def test_guest_cannot_update_driver(self, test_client):
-        """Test that guest users cannot update driver records."""
-        update_data = {"route": "Updated Route"}
-        response = test_client.put("/drivers/Driver Alice", json=update_data)
-        # Should be unauthorized (401) or forbidden (403)
-        assert response.status_code in [401, 403]
-
-    def test_guest_cannot_access_driver_csv_data(self, test_client):
-        """Test that guest users cannot access raw driver CSV data."""
-        response = test_client.get("/drivers/Driver Alice")
-        # Should be unauthorized (401) or forbidden (403)
-        assert response.status_code in [401, 403]
-
-    def test_guest_can_access_guest_drivers_endpoint(self, test_client):
-        """Test that guest users can access the guest drivers endpoint."""
-        response = test_client.get("/drivers/guest/")
-        # Should be allowed for guest users
-        assert response.status_code == 200
-
-        data = response.json()
-        assert "drivers" in data
-        assert "total_count" in data
-        assert "guest_access" in data
-        assert data["guest_access"] == True
-
-    def test_guest_drivers_endpoint_pagination(self, test_client):
-        """Test pagination in guest drivers endpoint."""
-        response = test_client.get("/drivers/guest/?skip=0&limit=5")
-        assert response.status_code == 200
-
-        data = response.json()
-        assert "drivers" in data
-        assert "pagination" in data
-        assert "skip" in data["pagination"]
-        assert "limit" in data["pagination"]
-
-    def test_guest_drivers_limited_information(self, test_client):
-        """Test that guest drivers endpoint returns limited information."""
-        response = test_client.get("/drivers/guest/")
-        assert response.status_code == 200
-
-        data = response.json()
-        if data["drivers"]:
-            driver = data["drivers"][0]
-            # Should only include basic fields for guest access
-            allowed_fields = ["id", "name", "route", "status", "total_students"]
-            for field in allowed_fields:
-                assert field in driver
-
-            # Should NOT include sensitive information
-            sensitive_fields = ["contact_number", "license_number", "vehicle_number"]
-            for field in sensitive_fields:
-                assert field not in driver
-
-    def test_guest_cannot_access_drivers_with_malformed_token(self, test_client):
-        """Test that guest users with malformed tokens cannot access driver endpoints."""
-        headers = {"Authorization": "Bearer malformed.token.here"}
-        response = test_client.get("/drivers/", headers=headers)
-        assert response.status_code == 401
-
-    def test_guest_drivers_rate_limiting(self, test_client):
-        """Test that guest driver access is properly rate limited."""
-        # Make multiple requests rapidly to guest drivers endpoint
-        responses = []
-        for i in range(10):
-            response = test_client.get("/drivers/guest/")
-            responses.append(response.status_code)
-
-        # Should be successful or rate limited gracefully
-        assert all(status in [200, 429] for status in responses)
-
-class TestDriversGuestFirstArchitectureIntegration:
-    """Integration tests for guest-first architecture with driver endpoints."""
-
-    def test_guest_access_workflow_isolation(self, test_client):
-        """Test that guest access attempts don't interfere with regular operations."""
-        # Guest tries to access drivers (should fail)
-        guest_response = test_client.get("/drivers/")
-        assert guest_response.status_code in [401, 403]
-
-        # Guest can access guest drivers endpoint (should succeed)
-        guest_drivers_response = test_client.get("/drivers/guest/")
-        assert guest_drivers_response.status_code == 200
-
-        # Regular operation should still work (assuming no auth required for this test)
-        # This tests that failed guest attempts don't break the system
-        list_response = test_client.get("/drivers/")
-        # Should handle gracefully even if auth is required
-        assert list_response.status_code in [200, 401, 403]
-
-    def test_guest_error_responses_structure(self, test_client):
-        """Test that guest error responses have proper structure."""
-        response = test_client.get("/drivers/")
-
-        if response.status_code in [401, 403]:
-            data = response.json()
-            assert "detail" in data
-            assert isinstance(data["detail"], str)
-            assert len(data["detail"]) > 0
-
-    def test_guest_access_security_headers(self, test_client):
-        """Test that security headers are present in guest access responses."""
-        response = test_client.get("/drivers/")
-
-        # Check for security-related headers
-        security_headers = [
-            'content-type',
-            'x-content-type-options',
-            'x-frame-options',
-            'x-xss-protection'
-        ]
-
-        for header in security_headers:
-            if header in response.headers:
-                # Header is present, which is good for security
-                pass
-
-class TestDriversGuestAccessEdgeCases:
-    """Edge cases and boundary conditions for guest access to drivers."""
-
-    def test_guest_access_with_empty_headers(self, test_client):
-        """Test guest access with empty authorization headers."""
-        headers = {"Authorization": ""}
-        response = test_client.get("/drivers/", headers=headers)
-        assert response.status_code == 401
-
-    def test_guest_access_with_whitespace_token(self, test_client):
-        """Test guest access with whitespace-only token."""
-        headers = {"Authorization": "Bearer   "}
-        response = test_client.get("/drivers/", headers=headers)
-        assert response.status_code == 401
-
-    def test_guest_access_with_wrong_auth_scheme(self, test_client):
-        """Test guest access with wrong authentication scheme."""
-        headers = {"Authorization": "Basic dXNlcjpwYXNz"}  # Basic auth instead of Bearer
-        response = test_client.get("/drivers/", headers=headers)
-        assert response.status_code == 401
-
-    def test_guest_access_with_incomplete_bearer_token(self, test_client):
-        """Test guest access with incomplete Bearer token."""
-        headers = {"Authorization": "Bearer"}
-        response = test_client.get("/drivers/", headers=headers)
-        assert response.status_code == 401
-
-class TestDriversGuestAccessPerformance:
-    """Performance tests for guest access scenarios."""
-
-    def test_guest_access_response_time(self, test_client):
-        """Test that guest access responses are reasonably fast."""
-        import time
-
-        start_time = time.time()
-        response = test_client.get("/drivers/")
-        end_time = time.time()
-
-        # Should respond within 2 seconds even for unauthorized access
-        assert (end_time - start_time) < 2.0
-        # Should return proper error status
-        assert response.status_code in [401, 403]
-
-    def test_guest_drivers_access_response_time(self, test_client):
-        """Test that guest drivers access is reasonably fast."""
-        import time
-
-        start_time = time.time()
-        response = test_client.get("/drivers/guest/")
-        end_time = time.time()
-
-        # Should respond within 2 seconds for guest access
-        assert (end_time - start_time) < 2.0
-        # Should return successful response
-        assert response.status_code == 200
-
-    def test_guest_access_concurrent_requests(self, test_client):
-        """Test handling of concurrent guest access requests."""
-        def make_guest_request():
-            return test_client.get("/drivers/")
-
-        import concurrent.futures
-
-        # Make multiple concurrent guest requests
-        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-            futures = [executor.submit(make_guest_request) for _ in range(5)]
-            responses = [future.result() for future in concurrent.futures.as_completed(futures)]
-
-        # All requests should return consistent error codes
-        assert all(response.status_code in [401, 403] for response in responses)
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])

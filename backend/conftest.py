@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
@@ -30,15 +30,7 @@ TEST_DATABASE_URL = os.getenv(
 )
 
 # Test configuration fixtures
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
 async def test_engine():
     """Create a test database engine."""
     # Use in-memory SQLite for fast unit tests, PostgreSQL for integration tests
@@ -71,25 +63,22 @@ async def test_engine():
     await engine.dispose()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_db(test_engine) -> AsyncGenerator[AsyncSession, None]:
-    """Create a test database session with transaction rollback."""
-    SessionLocal = sessionmaker(
-        expire_on_commit=False,
-        class_=AsyncSession,
-        bind=test_engine
-    )
-
-    session = SessionLocal()
-
-    # Start a transaction for this test
-    async with session.begin():
+    """Provide a session isolated by an outer transaction and savepoints."""
+    async with test_engine.connect() as connection:
+        outer_transaction = await connection.begin()
+        session = AsyncSession(
+            bind=connection,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
         try:
             yield session
         finally:
-            # Rollback transaction to isolate tests
-            await session.rollback()
             await session.close()
+            if outer_transaction.is_active:
+                await outer_transaction.rollback()
 
 
 # HTTP client fixtures
@@ -103,7 +92,11 @@ def test_client() -> Generator[TestClient, None, None]:
 @pytest_asyncio.fixture
 async def async_client() -> AsyncGenerator[AsyncClient, None]:
     """Create an async test client for FastAPI app."""
-    async with AsyncClient(app=app, base_url="http://testserver") as client:
+    transport = ASGITransport(app=app)
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://testserver",
+    ) as client:
         yield client
 
 
@@ -288,17 +281,22 @@ def error_response():
 
 
 # Database isolation fixtures for parallel testing
-@pytest.fixture(scope="function")
-def isolated_db(test_engine):
-    """Provide isolated database session for parallel test execution."""
-    SessionLocal = sessionmaker(
-        expire_on_commit=False,
-        class_=AsyncSession,
-        bind=test_engine
-    )
-
-    session = SessionLocal()
-    return session
+@pytest_asyncio.fixture
+async def isolated_db(test_engine):
+    """Provide a transaction-isolated database session."""
+    async with test_engine.connect() as connection:
+        transaction = await connection.begin()
+        session = AsyncSession(
+            bind=connection,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
+        try:
+            yield session
+        finally:
+            await session.close()
+            if transaction.is_active:
+                await transaction.rollback()
 
 
 # Cleanup fixtures
@@ -378,17 +376,10 @@ def memory_monitor():
 
 
 # Database connection pool fixtures
-@pytest.fixture
+@pytest_asyncio.fixture
 async def db_connection_pool(test_engine):
-    """Provide database connection pool for performance testing."""
-    pool = await test_engine.pool
-
-    yield pool
-
-    # Cleanup connections
-    if hasattr(pool, '_connections'):
-        for conn in pool._connections:
-            await conn.close()
+    """Expose the engine pool for database performance tests."""
+    yield test_engine.pool
 
 
 # Rate limiting fixtures for API testing
@@ -434,3 +425,6 @@ def sample_image_file():
     # Cleanup
     if os.path.exists(temp_path):
         os.unlink(temp_path)
+
+# Exclude PostgreSQL (TST-2) and the database-mutating diagnostic script.
+collect_ignore = ["test_postgres.py", "test_user_creation.py"]

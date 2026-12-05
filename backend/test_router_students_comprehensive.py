@@ -12,6 +12,7 @@ This module provides extensive testing for all student management endpoints incl
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 import json
 import time
@@ -34,14 +35,7 @@ from services.student_service import StudentService
 # Test database URL
 TEST_DATABASE_URL = "sqlite+aiosqlite:///./test_students_comprehensive.db"
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture
 async def test_engine():
     """Create a test database engine for comprehensive students tests."""
     engine = create_async_engine(
@@ -59,25 +53,24 @@ async def test_engine():
     # Drop tables after tests
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_db(test_engine):
-    """Create a test database session with transaction rollback."""
-    SessionLocalTest = sessionmaker(
-        expire_on_commit=False,
-        class_=AsyncSession,
-        bind=test_engine
-    )
-    session = SessionLocalTest()
-
-    # Start a transaction for this test
-    async with session.begin():
+    """Provide a session isolated by an outer transaction and savepoints."""
+    async with test_engine.connect() as connection:
+        outer_transaction = await connection.begin()
+        session = AsyncSession(
+            bind=connection,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
         try:
             yield session
         finally:
-            # Rollback transaction to isolate tests
-            await session.rollback()
             await session.close()
+            if outer_transaction.is_active:
+                await outer_transaction.rollback()
 
 @pytest.fixture
 def test_client():
@@ -85,7 +78,7 @@ def test_client():
     client = TestClient(app)
     return client
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def sample_students(test_db):
     """Create sample students for testing."""
     students_data = [
@@ -799,62 +792,62 @@ class TestSecurityAndHeaders:
                 # Header is present, which is good
                 pass
 
-class TestStudentsGuestAccess:
-    """Comprehensive tests for guest access to student endpoints."""
+class TestStudentsUnauthenticatedAccess:
+    """Comprehensive tests for unauthenticated access to student endpoints."""
 
-    def test_guest_cannot_access_students_list(self, test_client):
-        """Test that guest users cannot access students list without authentication."""
+    def test_unauthenticated_cannot_access_students_list(self, test_client):
+        """Test that unauthenticated users cannot access students list without authentication."""
         response = test_client.get("/students/")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_student_by_id(self, test_client):
-        """Test that guest users cannot access individual student records."""
+    def test_unauthenticated_cannot_access_student_by_id(self, test_client):
+        """Test that unauthenticated users cannot access individual student records."""
         response = test_client.get("/students/1")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_create_student(self, test_client):
-        """Test that guest users cannot create new students."""
+    def test_unauthenticated_cannot_create_student(self, test_client):
+        """Test that unauthenticated users cannot create new students."""
         student_data = {
-            "name": "Guest Student",
-            "father_name": "Guest Father",
+            "name": "Unauthenticated Student",
+            "father_name": "Unauthenticated Father",
             "mobile": "9876543210",
             "class_": "10",
-            "address": "Guest Address"
+            "address": "Unauthenticated Address"
         }
         response = test_client.post("/students/", json=student_data)
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_update_student(self, test_client):
-        """Test that guest users cannot update student records."""
+    def test_unauthenticated_cannot_update_student(self, test_client):
+        """Test that unauthenticated users cannot update student records."""
         update_data = {"name": "Updated Name"}
         response = test_client.put("/students/1", json=update_data)
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_delete_student(self, test_client):
-        """Test that guest users cannot delete student records."""
+    def test_unauthenticated_cannot_delete_student(self, test_client):
+        """Test that unauthenticated users cannot delete student records."""
         response = test_client.delete("/students/1")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_search_students(self, test_client):
-        """Test that guest users cannot search students."""
+    def test_unauthenticated_cannot_search_students(self, test_client):
+        """Test that unauthenticated users cannot search students."""
         response = test_client.get("/students/search/?q=test")
         # Should be unauthorized (401) or forbidden (403)
         assert response.status_code in [401, 403]
 
-    def test_guest_cannot_access_students_with_malformed_token(self, test_client):
-        """Test that guest users with malformed tokens cannot access student endpoints."""
+    def test_unauthenticated_cannot_access_students_with_malformed_token(self, test_client):
+        """Test that unauthenticated users with malformed tokens cannot access student endpoints."""
         headers = {"Authorization": "Bearer malformed.token.here"}
         response = test_client.get("/students/", headers=headers)
         # Should be unauthorized (401)
         assert response.status_code == 401
 
-    def test_guest_access_rate_limiting(self, test_client):
-        """Test that guest access attempts are properly rate limited."""
+    def test_unauthenticated_access_rate_limiting(self, test_client):
+        """Test that unauthenticated access attempts are properly rate limited."""
         # Make multiple requests rapidly
         responses = []
         for i in range(10):
@@ -864,23 +857,23 @@ class TestStudentsGuestAccess:
         # All should be unauthorized/forbidden, but not crash
         assert all(status in [401, 403, 429] for status in responses)
 
-class TestStudentsGuestFirstArchitectureIntegration:
-    """Integration tests for guest-first architecture with student endpoints."""
+class TestStudentsUnauthenticatedFirstArchitectureIntegration:
+    """Integration tests for unauthenticated-first architecture with student endpoints."""
 
-    def test_guest_access_workflow_isolation(self, test_client):
-        """Test that guest access attempts don't interfere with regular operations."""
-        # Guest tries to access students (should fail)
-        guest_response = test_client.get("/students/")
-        assert guest_response.status_code in [401, 403]
+    def test_unauthenticated_access_workflow_isolation(self, test_client):
+        """Test that unauthenticated access attempts don't interfere with regular operations."""
+        # Unauthenticated tries to access students (should fail)
+        unauthenticated_response = test_client.get("/students/")
+        assert unauthenticated_response.status_code in [401, 403]
 
         # Regular operation should still work (assuming no auth required for this test)
-        # This tests that failed guest attempts don't break the system
+        # This tests that failed unauthenticated attempts don't break the system
         list_response = test_client.get("/students/")
         # Should handle gracefully even if auth is required
         assert list_response.status_code in [200, 401, 403]
 
-    def test_guest_error_responses_structure(self, test_client):
-        """Test that guest error responses have proper structure."""
+    def test_unauthenticated_error_responses_structure(self, test_client):
+        """Test that unauthenticated error responses have proper structure."""
         response = test_client.get("/students/")
 
         if response.status_code in [401, 403]:
@@ -889,8 +882,8 @@ class TestStudentsGuestFirstArchitectureIntegration:
             assert isinstance(data["detail"], str)
             assert len(data["detail"]) > 0
 
-    def test_guest_access_security_headers(self, test_client):
-        """Test that security headers are present in guest access responses."""
+    def test_unauthenticated_access_security_headers(self, test_client):
+        """Test that security headers are present in unauthenticated access responses."""
         response = test_client.get("/students/")
 
         # Check for security-related headers
@@ -906,38 +899,38 @@ class TestStudentsGuestFirstArchitectureIntegration:
                 # Header is present, which is good for security
                 pass
 
-class TestStudentsGuestAccessEdgeCases:
-    """Edge cases and boundary conditions for guest access to students."""
+class TestStudentsUnauthenticatedAccessEdgeCases:
+    """Edge cases and boundary conditions for unauthenticated access to students."""
 
-    def test_guest_access_with_empty_headers(self, test_client):
-        """Test guest access with empty authorization headers."""
+    def test_unauthenticated_access_with_empty_headers(self, test_client):
+        """Test unauthenticated access with empty authorization headers."""
         headers = {"Authorization": ""}
         response = test_client.get("/students/", headers=headers)
         assert response.status_code == 401
 
-    def test_guest_access_with_whitespace_token(self, test_client):
-        """Test guest access with whitespace-only token."""
+    def test_unauthenticated_access_with_whitespace_token(self, test_client):
+        """Test unauthenticated access with whitespace-only token."""
         headers = {"Authorization": "Bearer   "}
         response = test_client.get("/students/", headers=headers)
         assert response.status_code == 401
 
-    def test_guest_access_with_wrong_auth_scheme(self, test_client):
-        """Test guest access with wrong authentication scheme."""
+    def test_unauthenticated_access_with_wrong_auth_scheme(self, test_client):
+        """Test unauthenticated access with wrong authentication scheme."""
         headers = {"Authorization": "Basic dXNlcjpwYXNz"}  # Basic auth instead of Bearer
         response = test_client.get("/students/", headers=headers)
         assert response.status_code == 401
 
-    def test_guest_access_with_incomplete_bearer_token(self, test_client):
-        """Test guest access with incomplete Bearer token."""
+    def test_unauthenticated_access_with_incomplete_bearer_token(self, test_client):
+        """Test unauthenticated access with incomplete Bearer token."""
         headers = {"Authorization": "Bearer"}
         response = test_client.get("/students/", headers=headers)
         assert response.status_code == 401
 
-class TestStudentsGuestAccessPerformance:
-    """Performance tests for guest access scenarios."""
+class TestStudentsUnauthenticatedAccessPerformance:
+    """Performance tests for unauthenticated access scenarios."""
 
-    def test_guest_access_response_time(self, test_client):
-        """Test that guest access responses are reasonably fast."""
+    def test_unauthenticated_access_response_time(self, test_client):
+        """Test that unauthenticated access responses are reasonably fast."""
         import time
 
         start_time = time.time()
@@ -949,16 +942,16 @@ class TestStudentsGuestAccessPerformance:
         # Should return proper error status
         assert response.status_code in [401, 403]
 
-    def test_guest_access_concurrent_requests(self, test_client):
-        """Test handling of concurrent guest access requests."""
-        def make_guest_request():
+    def test_unauthenticated_access_concurrent_requests(self, test_client):
+        """Test handling of concurrent unauthenticated access requests."""
+        def make_unauthenticated_request():
             return test_client.get("/students/")
 
         import concurrent.futures
 
-        # Make multiple concurrent guest requests
+        # Make multiple concurrent unauthenticated requests
         with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-            futures = [executor.submit(make_guest_request) for _ in range(5)]
+            futures = [executor.submit(make_unauthenticated_request) for _ in range(5)]
             responses = [future.result() for future in concurrent.futures.as_completed(futures)]
 
         # All requests should return consistent error codes

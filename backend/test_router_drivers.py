@@ -7,8 +7,8 @@ legacy CSV data access, and error handling at the API level.
 
 import pytest
 from fastapi.testclient import TestClient
-from backend.main import app
-from backend.models import CreateDriverRequest, UpdateDriverRequest
+from src.main import app
+from src.core.models import CreateDriverRequest, UpdateDriverRequest
 
 @pytest.fixture
 def client():
@@ -237,105 +237,24 @@ class TestDriverRouter:
         for field in expected_fields:
             assert field in data
 
-class TestDriverRouterGuestAccess:
-   """Test suite for guest access to driver endpoints."""
 
-   def test_guest_cannot_access_drivers_list(self, client):
-       """Test that guest users cannot access drivers list without authentication."""
-       response = client.get("/api/drivers/")
-       # Should be unauthorized (401) or forbidden (403)
-       assert response.status_code in [401, 403]
 
-   def test_guest_cannot_access_driver_data(self, client):
-       """Test that guest users cannot access raw driver CSV data."""
-       response = client.get("/api/drivers/TestDriver")
-       # Should be unauthorized (401) or forbidden (403)
-       assert response.status_code in [401, 403]
+class TestDriverRouterUnauthenticatedAccess:
+    """Protected driver endpoints reject unauthenticated requests."""
 
-   def test_guest_cannot_create_driver(self, client):
-       """Test that guest users cannot create new drivers."""
-       driver_data = {
-           "name": "Guest Driver",
-           "route": "Guest Route",
-           "vehicle_number": "GUEST001",
-           "contact_number": "9876543210",
-           "license_number": "GUESTLIC001",
-           "experience_years": 2
-       }
-       response = client.post("/api/drivers/", json=driver_data)
-       # Should be unauthorized (401) or forbidden (403)
-       assert response.status_code in [401, 403]
+    def test_driver_endpoints_require_authentication(self, client):
+        endpoints = [
+            ("GET", "/api/drivers/"),
+            ("GET", "/api/drivers/TestDriver"),
+            ("GET", "/api/drivers/TestDriver/info"),
+        ]
+        for method, endpoint in endpoints:
+            response = client.request(method, endpoint)
+            assert response.status_code in [401, 403]
 
-   def test_guest_cannot_update_driver(self, client):
-       """Test that guest users cannot update driver records."""
-       update_data = {"route": "Updated Route"}
-       response = client.put("/api/drivers/TestDriver", json=update_data)
-       # Should be unauthorized (401) or forbidden (403)
-       assert response.status_code in [401, 403]
-
-   def test_guest_cannot_access_driver_info(self, client):
-       """Test that guest users cannot access detailed driver information."""
-       response = client.get("/api/drivers/TestDriver/info")
-       # Should be unauthorized (401) or forbidden (403)
-       assert response.status_code in [401, 403]
-
-   def test_guest_can_access_guest_drivers_endpoint(self, client):
-       """Test that guest users can access the guest drivers endpoint."""
-       response = client.get("/api/drivers/guest/")
-       # Should be allowed for guest users
-       assert response.status_code == 200
-
-       data = response.json()
-       assert "drivers" in data
-       assert "total_count" in data
-       assert "guest_access" in data
-       assert data["guest_access"] == True
-
-   def test_guest_drivers_endpoint_pagination(self, client):
-       """Test pagination in guest drivers endpoint."""
-       response = client.get("/api/drivers/guest/?skip=0&limit=5")
-       assert response.status_code == 200
-
-       data = response.json()
-       assert "drivers" in data
-       assert "pagination" in data
-       assert "skip" in data["pagination"]
-       assert "limit" in data["pagination"]
-
-   def test_guest_drivers_limited_information(self, client):
-       """Test that guest drivers endpoint returns limited information."""
-       response = client.get("/api/drivers/guest/")
-       assert response.status_code == 200
-
-       data = response.json()
-       if data["drivers"]:
-           driver = data["drivers"][0]
-           # Should only include basic fields for guest access
-           allowed_fields = ["id", "name", "route", "status", "total_students"]
-           for field in allowed_fields:
-               assert field in driver
-
-           # Should NOT include sensitive information
-           sensitive_fields = ["contact_number", "license_number", "vehicle_number"]
-           for field in sensitive_fields:
-               assert field not in driver
-
-   def test_guest_cannot_access_drivers_with_invalid_token(self, client):
-       """Test that guest users with invalid tokens cannot access driver endpoints."""
-       headers = {"Authorization": "Bearer invalid_token"}
-       response = client.get("/api/drivers/", headers=headers)
-       assert response.status_code == 401
-
-   def test_guest_drivers_rate_limiting(self, client):
-       """Test that guest driver access is properly rate limited."""
-       # Make multiple requests rapidly to guest drivers endpoint
-       responses = []
-       for i in range(10):
-           response = client.get("/api/drivers/guest/")
-           responses.append(response.status_code)
-
-       # Should be successful or rate limited gracefully
-       assert all(status in [200, 429] for status in responses)
-
-if __name__ == "__main__":
-   pytest.main([__file__, "-v"])
+    def test_driver_creation_requires_authentication(self, client):
+        response = client.post(
+            "/api/drivers/",
+            json={"name": "Test Driver", "route": "Test Route"},
+        )
+        assert response.status_code in [401, 403]

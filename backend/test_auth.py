@@ -6,35 +6,29 @@ role-based access control, and protected endpoints.
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 from datetime import timedelta
-from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
 from main import app
-from models import DBUser, UserRole, CreateUserRequest, SessionLocal, Base
-from auth_utils import (
+from src.core.models import UserRole, CreateUserRequest, Base, get_db
+from src.utils.auth_utils import (
     hash_password, verify_password, create_access_token, create_refresh_token,
     verify_token, get_user_by_username_or_email, get_current_user,
     check_permissions, require_admin, require_teacher_or_admin
 )
-from user_utils import create_user
-from config import config
+from src.utils.user_utils import create_user
+from src.core.config.config import config
 
 # Test database URL
 TEST_DATABASE_URL = "sqlite+aiosqlite:///./test_auth.db"
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture
 async def test_engine():
     """Create a test database engine for auth tests."""
     engine = create_async_engine(
@@ -52,33 +46,46 @@ async def test_engine():
     # Drop tables after tests
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_db(test_engine):
-    """Create a test database session with transaction rollback."""
-    SessionLocalTest = sessionmaker(
-        expire_on_commit=False,
-        class_=AsyncSession,
-        bind=test_engine
-    )
-    session = SessionLocalTest()
-
-    # Start a transaction for this test
-    async with session.begin():
+    """Provide a session isolated by an outer transaction and savepoints."""
+    async with test_engine.connect() as connection:
+        outer_transaction = await connection.begin()
+        session = AsyncSession(
+            bind=connection,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
         try:
             yield session
         finally:
-            # Rollback transaction to isolate tests
-            await session.rollback()
             await session.close()
+            if outer_transaction.is_active:
+                await outer_transaction.rollback()
 
-@pytest.fixture
-def test_client():
-    """Create a test client for FastAPI app."""
-    client = TestClient(app)
-    return client
+@pytest_asyncio.fixture
+async def test_client(test_db):
+    """Create an async API client using the isolated test database."""
+    previous_overrides = app.dependency_overrides.copy()
 
-@pytest.fixture
+    async def override_get_db():
+        yield test_db
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)
+
+@pytest_asyncio.fixture
 async def test_users(test_db):
     """Create test users for authentication testing."""
     users_data = [
@@ -191,7 +198,7 @@ class TestUserOperations:
     @pytest.mark.asyncio
     async def test_create_duplicate_username(self, test_db, test_users):
         """Test that duplicate usernames are rejected."""
-        from user_utils import UserValidationError
+        from src.utils.user_utils import UserValidationError
 
         user_data = CreateUserRequest(
             username="testadmin",  # Already exists
@@ -208,7 +215,7 @@ class TestUserOperations:
     @pytest.mark.asyncio
     async def test_create_duplicate_email(self, test_db, test_users):
         """Test that duplicate emails are rejected."""
-        from user_utils import UserValidationError
+        from src.utils.user_utils import UserValidationError
 
         user_data = CreateUserRequest(
             username="differentuser",
@@ -233,7 +240,7 @@ class TestAuthenticationEndpoints:
             "password": "admin123"
         }
 
-        response = test_client.post("/auth/login", json=login_data)
+        response = await test_client.post("/api/auth/login", json=login_data)
         assert response.status_code == 200
 
         data = response.json()
@@ -248,7 +255,7 @@ class TestAuthenticationEndpoints:
             "password": "wrongpassword"
         }
 
-        response = test_client.post("/auth/login", json=login_data)
+        response = await test_client.post("/api/auth/login", json=login_data)
         assert response.status_code == 401
 
     @pytest.mark.asyncio
@@ -259,7 +266,7 @@ class TestAuthenticationEndpoints:
             "password": "password123"
         }
 
-        response = test_client.post("/auth/login", json=login_data)
+        response = await test_client.post("/api/auth/login", json=login_data)
         assert response.status_code == 401
 
     @pytest.mark.asyncio
@@ -270,7 +277,7 @@ class TestAuthenticationEndpoints:
             "username_or_email": "testadmin",
             "password": "admin123"
         }
-        login_response = test_client.post("/auth/login", json=login_data)
+        login_response = await test_client.post("/api/auth/login", json=login_data)
         assert login_response.status_code == 200
         token = login_response.json()["access_token"]
 
@@ -283,7 +290,7 @@ class TestAuthenticationEndpoints:
         }
 
         headers = {"Authorization": f"Bearer {token}"}
-        response = test_client.post("/auth/register", json=register_data, headers=headers)
+        response = await test_client.post("/api/auth/register", json=register_data, headers=headers)
         assert response.status_code == 200
 
         data = response.json()
@@ -298,7 +305,7 @@ class TestAuthenticationEndpoints:
             "username_or_email": "testteacher",
             "password": "teacher123"
         }
-        login_response = test_client.post("/auth/login", json=login_data)
+        login_response = await test_client.post("/api/auth/login", json=login_data)
         assert login_response.status_code == 200
         token = login_response.json()["access_token"]
 
@@ -311,7 +318,7 @@ class TestAuthenticationEndpoints:
         }
 
         headers = {"Authorization": f"Bearer {token}"}
-        response = test_client.post("/auth/register", json=register_data, headers=headers)
+        response = await test_client.post("/api/auth/register", json=register_data, headers=headers)
         assert response.status_code == 403  # Forbidden
 
 class TestRoleBasedPermissions:
@@ -322,12 +329,12 @@ class TestRoleBasedPermissions:
         """Test that admin can access admin-only endpoints."""
         # Login as admin
         login_data = {"username_or_email": "testadmin", "password": "admin123"}
-        login_response = test_client.post("/auth/login", json=login_data)
+        login_response = await test_client.post("/api/auth/login", json=login_data)
         token = login_response.json()["access_token"]
 
         # Try to access admin-only endpoint (register user)
         headers = {"Authorization": f"Bearer {token}"}
-        response = test_client.post("/auth/register", json={
+        response = await test_client.post("/api/auth/register", json={
             "username": "testuser",
             "email": "testuser@test.edu",
             "password": "password123",
@@ -341,12 +348,12 @@ class TestRoleBasedPermissions:
         """Test that teachers can access teacher-level endpoints."""
         # Login as teacher
         login_data = {"username_or_email": "testteacher", "password": "teacher123"}
-        login_response = test_client.post("/auth/login", json=login_data)
+        login_response = await test_client.post("/api/auth/login", json=login_data)
         token = login_response.json()["access_token"]
 
         # Try to access teacher endpoint (get current user info)
         headers = {"Authorization": f"Bearer {token}"}
-        response = test_client.get("/auth/me", headers=headers)
+        response = await test_client.get("/api/auth/me", headers=headers)
 
         assert response.status_code == 200
         data = response.json()
@@ -358,16 +365,16 @@ class TestRoleBasedPermissions:
         """Test that students have limited access."""
         # Login as student
         login_data = {"username_or_email": "teststudent", "password": "student123"}
-        login_response = test_client.post("/auth/login", json=login_data)
+        login_response = await test_client.post("/api/auth/login", json=login_data)
         token = login_response.json()["access_token"]
 
         # Students should be able to access basic endpoints
         headers = {"Authorization": f"Bearer {token}"}
-        response = test_client.get("/auth/me", headers=headers)
+        response = await test_client.get("/api/auth/me", headers=headers)
         assert response.status_code == 200
 
         # But not admin-only endpoints
-        response = test_client.post("/auth/register", json={
+        response = await test_client.post("/api/auth/register", json={
             "username": "testuser",
             "email": "testuser@test.edu",
             "password": "password123",
@@ -379,43 +386,22 @@ class TestTokenBlacklisting:
     """Test token blacklisting (logout functionality)."""
 
     @pytest.mark.asyncio
-    async def test_logout_blacklists_token(self, test_client, test_users):
-        """Test that logout blacklists the access token."""
-        # Login first
+    async def test_logout_clears_authentication_cookies(self, test_client, test_users):
+        """Test logout clears the authentication cookies."""
         login_data = {"username_or_email": "testadmin", "password": "admin123"}
-        login_response = test_client.post("/auth/login", json=login_data)
-        token = login_response.json()["access_token"]
+        login_response = await test_client.post("/api/auth/login", json=login_data)
+        assert login_response.status_code == 200
+        assert test_client.cookies.get("access_token")
 
-        # Use token to access protected endpoint
-        headers = {"Authorization": f"Bearer {token}"}
-        response = test_client.get("/auth/me", headers=headers)
+        response = await test_client.get("/api/auth/me")
         assert response.status_code == 200
 
-        # Logout
-        response = test_client.post("/auth/logout", headers=headers)
-        assert response.status_code == 200
+        logout_response = await test_client.post("/api/auth/logout")
+        assert logout_response.status_code == 200
 
-        # Try to use the same token again (should fail)
-        response = test_client.get("/auth/me", headers=headers)
+        response = await test_client.get("/api/auth/me")
         assert response.status_code == 401
 
-
-        # Both should be created successfully with different IDs
-        assert guest_data1["guest_id"] != guest_data2["guest_id"]
-        assert guest_data1["guest_user"].username != guest_data2["guest_user"].username
-
-    @pytest.mark.asyncio
-    async def test_guest_malformed_token_handling(self, test_client):
-        """Test handling of malformed guest tokens."""
-        # Try to access guest dashboard with invalid token
-        headers = {"Authorization": "Bearer invalid_token_format"}
-        response = test_client.get("/auth/guest/dashboard", headers=headers)
-        assert response.status_code == 401
-
-        # Try with completely malformed token
-        headers = {"Authorization": "Bearer "}
-        response = test_client.get("/auth/guest/dashboard", headers=headers)
-        assert response.status_code == 401
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

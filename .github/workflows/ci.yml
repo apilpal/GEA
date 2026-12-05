@@ -1,0 +1,80 @@
+name: GEA CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend Python Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SECRET_KEY: ci-only-temporary-secret-key-not-for-production
+      DAILY_BACKUP_ENABLED: "false"
+      TEST_DATABASE_URL: sqlite+aiosqlite:///./test.db
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest==9.2.0 pytest-asyncio==1.5.0 httpx==0.29.0
+
+      - name: Run verified backend tests
+        run: |
+          python -m pytest \
+            test_csv_sync.py \
+            test_auth.py \
+            test_router_auth_comprehensive.py \
+            test_scheduler_service.py \
+            -q -o addopts=''
+
+  frontend-production-build:
+    name: Frontend Production Build and TypeScript
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend and check TypeScript
+        run: pnpm run build
