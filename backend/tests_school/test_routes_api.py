@@ -193,7 +193,8 @@ def test_only_the_office_may_read_routes(env):
     assert env.summary().status_code in (401, 403) and env.detail(env.ids["north"]).status_code in (401, 403)
 
 
-def test_the_endpoints_only_read(env):
-    for method in ("post", "put", "patch", "delete"):
+def test_the_summary_and_detail_endpoints_only_read(env):
+    # Adding and changing routes is admin-only and lives in test_route_links_api.py; these two never write.
+    for method in ("post", "patch", "delete"):
         assert getattr(env.client, method)("/api/routes/summary").status_code in (404, 405)
         assert getattr(env.client, method)(f"/api/routes/{env.ids['north']}").status_code in (404, 405)

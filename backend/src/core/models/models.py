@@ -206,6 +206,8 @@ class Student(BaseModel):
     """
     id: Optional[str] = None
     route: Optional[str] = None
+    route_id: Optional[int] = None  # link to the routes table
+    class_section_id: Optional[int] = None  # link to the class sections table
     name: str
     father_name: Optional[str] = None
     mother_name: Optional[str] = None
@@ -278,6 +280,8 @@ class CreateStudentRequest(BaseModel):
         admission_date (Optional[str]): School admission date
     """
     route: Optional[str] = None
+    route_id: Optional[int] = None  # the route row to link; with `route` (a name) the two must agree
+    class_section_id: Optional[int] = None  # the class and section to link; needed when a grade has several sections
     name: str
     father_name: Optional[str] = None
     mother_name: Optional[str] = None
@@ -309,6 +313,8 @@ class UpdateStudentRequest(BaseModel):
         admission_date (Optional[str]): School admission date
     """
     route: Optional[str] = None
+    route_id: Optional[int] = None  # the route row to link; with `route` (a name) the two must agree
+    class_section_id: Optional[int] = None  # the class and section to link; needed when a grade has several sections
     name: Optional[str] = None
     father_name: Optional[str] = None
     mother_name: Optional[str] = None
