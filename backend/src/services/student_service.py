@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from typing import List
 from src.core.models import (Student, StudentResponse, StudentListItem, StudentListResponse, CreateStudentRequest, UpdateStudentRequest, DBStudent)
+from src.services.route_links import resolve_class_section, resolve_route
 
 
 def _scoped(statement, scope):
@@ -83,6 +84,8 @@ class StudentService:
                     father_name=db_student.father_name,
                     mobile=db_student.mobile,
                     class_=db_student.class_,
+                    route_id=db_student.route_id,
+                    class_section_id=db_student.class_section_id,
                     address=db_student.address,
                     fees=str(db_student.fees) if db_student.fees else None
                 )
@@ -203,6 +206,8 @@ class StudentService:
                 father_name=db_student.father_name,
                 mobile=db_student.mobile,
                 class_=db_student.class_,
+                route_id=db_student.route_id,
+                class_section_id=db_student.class_section_id,
                 address=db_student.address,
                 fees=str(db_student.fees) if db_student.fees else None,
                 status=db_student.status
@@ -245,13 +250,20 @@ class StudentService:
                 if existing:
                     raise HTTPException(status_code=400, detail=f"Mobile number {student.mobile} already exists")
 
+            # The route and the class are linked to the real rows, never guessed (services/route_links.py)
+            route = await resolve_route(db, student.route, student.route_id)
+            section = await resolve_class_section(db, student.class_.value if student.class_ else None,
+                                                  student.class_section_id)
+
             current_time = int(time.time())
             db_student = DBStudent(
-                route=student.route,
+                route=route.name if route else None,
+                route_id=route.id if route else None,
                 name=student.name,
                 father_name=student.father_name,
                 mobile=student.mobile,
-                class_=student.class_,
+                class_=section.grade if section else None,
+                class_section_id=section.id if section else None,
                 address=student.address,
                 fees=fees_float,
                 status=student.status,
@@ -269,12 +281,17 @@ class StudentService:
                 father_name=db_student.father_name,
                 mobile=db_student.mobile,
                 class_=db_student.class_,
+                route_id=db_student.route_id,
+                class_section_id=db_student.class_section_id,
                 address=db_student.address,
                 fees=str(db_student.fees) if db_student.fees else None,
                 status=db_student.status,
                 created_at=db_student.created_at,
                 updated_at=db_student.updated_at
             )
+        except HTTPException:
+            await db.rollback()
+            raise
         except Exception as e:
             await db.rollback()
             raise HTTPException(status_code=500, detail=f"Error creating student: {str(e)}")
@@ -319,6 +336,18 @@ class StudentService:
                 if existing:
                     raise HTTPException(status_code=400, detail=f"Mobile number {update_data['mobile']} already exists")
 
+            # A changed route or class keeps the real links in step with the text (services/route_links.py)
+            if 'route' in update_data or 'route_id' in update_data:
+                route = await resolve_route(db, update_data.get('route'), update_data.get('route_id'))
+                update_data['route'] = route.name if route else None
+                update_data['route_id'] = route.id if route else None
+            if 'class_' in update_data or 'class_section_id' in update_data:
+                grade = update_data.get('class_')
+                grade = getattr(grade, 'value', grade)
+                section = await resolve_class_section(db, grade, update_data.get('class_section_id'))
+                update_data['class_'] = section.grade if section else None
+                update_data['class_section_id'] = section.id if section else None
+
             for key, value in update_data.items():
                 if hasattr(db_student, key):
                     if key == 'fees' and value is not None:
@@ -339,6 +368,8 @@ class StudentService:
                 father_name=db_student.father_name,
                 mobile=db_student.mobile,
                 class_=db_student.class_,
+                route_id=db_student.route_id,
+                class_section_id=db_student.class_section_id,
                 address=db_student.address,
                 fees=str(db_student.fees) if db_student.fees else None,
                 status=db_student.status
@@ -436,6 +467,8 @@ class StudentService:
                     father_name=db_student.father_name,
                     mobile=db_student.mobile,
                     class_=db_student.class_,
+                    route_id=db_student.route_id,
+                    class_section_id=db_student.class_section_id,
                     address=db_student.address,
                     fees=str(db_student.fees) if db_student.fees else None
                 )

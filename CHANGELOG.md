@@ -5,6 +5,7 @@ Short history of what changed. Older entries were removed because they described
 ## Unreleased
 
 ### Added
+- Route and class links (review of #206): creating or editing a student now keeps `route_id` and `class_section_id`, and creating or editing a driver keeps the route's `driver_id`, so the Transport page tables read real links. Nothing is guessed: an unknown route name is refused (400), a grade with several sections needs `class_section_id`, and a route that already has another driver is refused (409). Admins add and change routes and their monthly fee with `POST /api/routes` and `PUT /api/routes/{id}`. CSV driver import links the route too and warns when it cannot. `pnpm relink` (dry run) and `pnpm relink --apply` link older records that have only text, exact matches only, and list the rest. The route API and link tests now run in CI.
 - TRN-1 (#114), backend: read-only route summary (`GET /api/routes/summary`) and route detail with riders (`GET /api/routes/{id}`) for the admin and the office clerk. Everything is read from the database: driver, active riders, monthly fee and the expected monthly total (riders x fee). Riders show only id, name, admission number and class. The route cards on the Transport page are still to do.
 - Phase 5 (#40): `pnpm backup:status` also checks that the latest backup can be read and shows its row counts, with regression tests. The staff and recovery guides are still to be written after the pilot.
 - Phase 0: data rules and roles, migrations and recovery plan.

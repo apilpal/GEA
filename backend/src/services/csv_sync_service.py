@@ -31,6 +31,7 @@ import json
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_, text
+from fastapi import HTTPException
 from sqlalchemy.orm import selectinload
 
 from ..core.models import (
@@ -38,6 +39,7 @@ from ..core.models import (
     Driver,
     get_db
 )
+from .route_links import assign_driver_route
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -358,12 +360,23 @@ class CSVSyncer:
                         if hasattr(existing_driver, key) and key in ['route', 'status', 'vehicle_number', 'contact_number', 'license_number', 'experience_years']:
                             setattr(existing_driver, key, value)
                     existing_driver.updated_at = record['updated_at']
+                    driver_row = existing_driver
                     batch_result.success_count += 1
                 else:
                     # Create new driver
                     db_driver = DBDriver(**record)
                     db.add(db_driver)
+                    driver_row = db_driver
                     batch_result.success_count += 1
+
+                # Link the route through routes.driver_id. A route that does not exist (or already has another
+                # driver) is reported as a warning and left unlinked; nothing is guessed.
+                await db.flush()
+                try:
+                    await assign_driver_route(db, driver_row, record.get('route'))
+                except HTTPException as refusal:
+                    batch_result.warnings.append(f"Driver '{record['name']}': {refusal.detail}")
+                    driver_row.route = record.get('route')
 
             await db.commit()
             batch_result.success = True
