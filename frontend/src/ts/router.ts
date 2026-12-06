@@ -60,6 +60,8 @@ const navigationConfig: NavigationConfig = {
         loadData: async () => {
             await loadDriversForTransportPage();
             await loadAllDriversTable();
+            const { loadRouteCards } = await import('@/ts/page-managers/transport-routes');
+            await loadRouteCards();
         }
     },
     students: {
