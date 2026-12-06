@@ -6,12 +6,15 @@ where the answer is exact and unambiguous. Anything else is reported and left al
 - a student's class text (a grade) is linked when the current academic year has exactly one section of it;
 - a route gets its driver when exactly one driver has that route's name as their route text, and the
   route has no driver yet.
-It does not create routes, sections or drivers, and it never changes a link that is already set.
+It does not create routes, sections or drivers, and it never changes a link that points at a real row.
+A link that points at a row that no longer exists (the database does not enforce the link, so deleting a
+driver, route or class left them behind) is first cleared, because it is wrong; a student's route or class
+text then links again by the same exact rules.
 """
 from collections import Counter, defaultdict
 from typing import Dict
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from src.core.models.models import DBDriver, DBStudent
@@ -25,7 +28,20 @@ def relink_existing(session: Session, apply: bool = False) -> Dict:
         "students_class_linked": 0, "students_class_unmatched": Counter(),
         "routes_driver_linked": 0, "routes_driver_unmatched": {},
         "drivers_route_unmatched": Counter(),
+        "routes_driver_dangling_cleared": 0, "students_route_dangling_cleared": 0,
+        "students_class_dangling_cleared": 0,
     }
+
+    report["routes_driver_dangling_cleared"] = session.execute(
+        update(DBRoute).where(DBRoute.driver_id.is_not(None), DBRoute.driver_id.not_in(select(DBDriver.id)))
+        .values(driver_id=None)).rowcount
+    report["students_route_dangling_cleared"] = session.execute(
+        update(DBStudent).where(DBStudent.route_id.is_not(None), DBStudent.route_id.not_in(select(DBRoute.id)))
+        .values(route_id=None)).rowcount
+    report["students_class_dangling_cleared"] = session.execute(
+        update(DBStudent).where(DBStudent.class_section_id.is_not(None),
+                                DBStudent.class_section_id.not_in(select(DBClassSection.id)))
+        .values(class_section_id=None)).rowcount
 
     routes = {route.name: route for route in session.scalars(select(DBRoute))}
     for student in session.scalars(select(DBStudent).where(DBStudent.route_id.is_(None), DBStudent.route.is_not(None))):

@@ -10,7 +10,8 @@ name or grade, so the older screens keep working. Nothing here guesses:
 - a route name that matches no route is refused (a route is added first, under Routes);
 - a class given as a grade is linked only when the current year has exactly one section of that grade,
   otherwise the person must choose a section (a grade with sections A and B is refused until one is chosen);
-- a route that already has another driver is refused (409) until it is released from that driver.
+- a route that already has another driver is refused (409) until it is released from that driver. A route whose
+  driver no longer exists (a left-over link) counts as having no driver.
 Every refusal is a clear message, and nothing is written.
 """
 from typing import Optional
@@ -93,8 +94,9 @@ async def assign_driver_route(db: AsyncSession, driver: DBDriver, route_name: Op
     route = await resolve_route(db, cleaned, None)
     if route.driver_id is not None and route.driver_id != driver.id:
         other = await db.get(DBDriver, route.driver_id)
-        who = other.name if other is not None else f"#{route.driver_id}"
-        _refuse(f"Route '{route.name}' already has driver '{who}'. Release it from that driver first.", 409)
+        if other is not None:
+            _refuse(f"Route '{route.name}' already has driver '{other.name}'. Release it from that driver first.", 409)
+        # else: the old driver no longer exists (the database does not enforce the link), so the route is free
     await db.execute(update(DBRoute).where(DBRoute.driver_id == driver.id, DBRoute.id != route.id)
                      .values(driver_id=None))
     route.driver_id = driver.id
