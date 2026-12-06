@@ -23,7 +23,7 @@ Key Models:
 - Health: System health check responses
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from enum import Enum
 import os
@@ -206,6 +206,8 @@ class Student(BaseModel):
     """
     id: Optional[str] = None
     route: Optional[str] = None
+    route_id: Optional[int] = None  # link to the routes table
+    class_section_id: Optional[int] = None  # link to the class sections table
     name: str
     father_name: Optional[str] = None
     mother_name: Optional[str] = None
@@ -230,6 +232,24 @@ class StudentResponse(BaseModel):
         total_count (int): Total number of students matching the query
     """
     students: List[Student]
+    total_count: int
+
+
+class StudentListItem(BaseModel):
+    """Minimal student data permitted in list responses."""
+
+    id: str
+    name: str
+    father_name: Optional[str] = None
+    class_: Optional[str] = Field(default=None, alias="class")
+    route: Optional[str] = None
+    status: Optional[str] = None
+
+
+class StudentListResponse(BaseModel):
+    """Paginated, role-scoped student list."""
+
+    students: List[StudentListItem]
     total_count: int
 
 class HealthResponse(BaseModel):
@@ -260,6 +280,8 @@ class CreateStudentRequest(BaseModel):
         admission_date (Optional[str]): School admission date
     """
     route: Optional[str] = None
+    route_id: Optional[int] = None  # the route row to link; with `route` (a name) the two must agree
+    class_section_id: Optional[int] = None  # the class and section to link; needed when a grade has several sections
     name: str
     father_name: Optional[str] = None
     mother_name: Optional[str] = None
@@ -291,6 +313,8 @@ class UpdateStudentRequest(BaseModel):
         admission_date (Optional[str]): School admission date
     """
     route: Optional[str] = None
+    route_id: Optional[int] = None  # the route row to link; with `route` (a name) the two must agree
+    class_section_id: Optional[int] = None  # the class and section to link; needed when a grade has several sections
     name: Optional[str] = None
     father_name: Optional[str] = None
     mother_name: Optional[str] = None

@@ -30,6 +30,7 @@ import csv
 from src.core.models import (
     Student,
     StudentResponse,
+    StudentListResponse,
     CreateStudentRequest,
     UpdateStudentRequest,
     get_db,
@@ -49,35 +50,61 @@ limiter = Limiter(key_func=get_remote_address)
 
 router = APIRouter(prefix="/students", tags=["students"])
 
-@router.get("/", response_model=StudentResponse)
+@router.get("/", response_model=StudentListResponse)
 @limiter.limit("60/minute")
 async def get_students(
     request: Request,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_student_reader),
-    skip: int = Query(0, ge=0, description="Number of students to skip"),
-    limit: int = Query(100, ge=1, le=1000, description="Maximum number of students to return")
-) -> StudentResponse:
-    """Retrieve a paginated list of students from the database.
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    q: str = Query("", max_length=100),
+    class_filter: str = Query("", alias="class", max_length=20),
+    route: str = Query("", max_length=50),
+    status: str = Query("", max_length=20),
+    sort_by: str = Query("name"),
+    sort_order: str = Query("asc"),
+) -> StudentListResponse:
+    """Return minimal student list data, filtered and paginated server-side."""
+    return await StudentService.get_student_list(
+        db=db,
+        skip=skip,
+        limit=limit,
+        scope=await student_scope(db, user),
+        query=q,
+        class_filter=class_filter,
+        route_filter=route,
+        status_filter=status,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
 
-    Provides a paginated view of all students in the system. Rate limited
-    to 60 requests per minute to ensure system performance.
-
-    Args:
-        request (Request): FastAPI request object (used by rate limiter)
-        db (AsyncSession): Database session dependency
-        skip (int): Number of records to skip for pagination (default: 0)
-        limit (int): Maximum number of records to return (1-1000, default: 100)
-
-    Returns:
-        StudentResponse: Paginated response containing list of students
-                        and total count for pagination metadata
-
-    Raises:
-        HTTPException: If database query fails or rate limit exceeded
-    """
-    result = await StudentService.get_students(db, skip, limit, await student_scope(db, user))
-    return StudentResponse(students=[hide_fees(s, user) for s in result.students], total_count=result.total_count)
+@router.get("/search/", response_model=StudentListResponse)
+async def search_students(
+    q: str = Query("", max_length=100),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_student_reader),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    class_filter: str = Query("", alias="class", max_length=20),
+    route: str = Query("", max_length=50),
+    status: str = Query("", max_length=20),
+    sort_by: str = Query("name"),
+    sort_order: str = Query("asc"),
+) -> StudentListResponse:
+    """Search the same authorized, minimal, paginated list as the main endpoint."""
+    return await StudentService.get_student_list(
+        db=db,
+        skip=skip,
+        limit=limit,
+        scope=await student_scope(db, user),
+        query=q,
+        class_filter=class_filter,
+        route_filter=route,
+        status_filter=status,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
 
 @router.get("/{student_id}", response_model=Student)
 async def get_student_profile(student_id: int, db: AsyncSession = Depends(get_db),
@@ -170,28 +197,3 @@ async def delete_student(student_id: int, db: AsyncSession = Depends(get_db)) ->
                        database constraints or other errors
     """
     return await StudentService.delete_student(db, student_id)
-
-@router.get("/search/", response_model=StudentResponse)
-async def search_students(q: str = Query(..., description="Search query"), db: AsyncSession = Depends(get_db),
-                          user: User = Depends(require_student_reader)) -> StudentResponse:
-    """Search for students across multiple fields.
-
-    Performs a comprehensive search across student name, father's name, class,
-    mobile number, address, and route fields. Returns all matching students
-    with their complete profile information.
-
-    Args:
-        q (str): Search query string to match against student data fields
-        db (AsyncSession): Database session dependency
-
-    Returns:
-        StudentResponse: List of students matching the search criteria with
-                        total count for pagination support
-
-    Note:
-        Search is case-insensitive and matches partial strings.
-        Searches across: name, father's name, class, mobile, address, route fields.
-        Results are not paginated - returns all matches.
-    """
-    result = await StudentService.search_students(db, q, await student_scope(db, user))
-    return StudentResponse(students=[hide_fees(s, user) for s in result.students], total_count=result.total_count)

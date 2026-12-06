@@ -21,12 +21,23 @@ All methods are static and designed for use with FastAPI dependency injection.
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import func, select
 from typing import List
 import os
 import csv
 import time
-from src.core.models import Driver, DriverResponse, CreateDriverRequest, UpdateDriverRequest, DBDriver
+from src.core.models import Driver, DriverResponse, CreateDriverRequest, UpdateDriverRequest, DBDriver, DBStudent
+from src.core.models.school_models import DBRoute
+from src.services.route_links import assign_driver_route
+
+
+async def _rider_count(db: AsyncSession, driver_id: int) -> int:
+    """Active students on the routes this driver drives, from the real links (routes.driver_id, students.route_id)."""
+    return await db.scalar(
+        select(func.count()).select_from(DBStudent)
+        .join(DBRoute, DBRoute.id == DBStudent.route_id)
+        .where(DBRoute.driver_id == driver_id, DBStudent.status == "active")) or 0
+
 
 class DriverService:
     """Service class for managing driver-related business logic.
@@ -68,12 +79,7 @@ class DriverService:
             drivers = []
 
             for db_driver in db_drivers:
-                # Count students for this driver by route
-                from src.core.models import DBStudent
-                student_result = await db.execute(
-                    select(DBStudent).where(DBStudent.route == db_driver.route)
-                )
-                student_count = len(student_result.scalars().all())
+                student_count = await _rider_count(db, db_driver.id)
 
                 driver = Driver(
                     name=db_driver.name,
@@ -159,7 +165,7 @@ class DriverService:
             current_time = int(time.time())
             db_driver = DBDriver(
                 name=driver.name,
-                route=driver.route,
+                route=None,  # set below from the real route row
                 status=driver.status,
                 vehicle_number=driver.vehicle_number,
                 contact_number=driver.contact_number,
@@ -169,6 +175,8 @@ class DriverService:
                 updated_at=current_time
             )
             db.add(db_driver)
+            await db.flush()
+            await assign_driver_route(db, db_driver, driver.route)  # routes.driver_id, or a clear refusal
             await db.commit()
             await db.refresh(db_driver)
 
@@ -180,7 +188,7 @@ class DriverService:
                 contact_number=db_driver.contact_number,
                 license_number=db_driver.license_number,
                 experience_years=db_driver.experience_years,
-                total_students=0  # Will be calculated later
+                total_students=await _rider_count(db, db_driver.id)
             )
         except HTTPException:
             raise
@@ -222,21 +230,21 @@ class DriverService:
                 db.add(db_driver)
 
             update_data = driver_update.model_dump(exclude_unset=True)
+            route_changes = 'route' in update_data
+            route_name = update_data.pop('route', None)
             for key, value in update_data.items():
                 if hasattr(db_driver, key):
                     setattr(db_driver, key, value)
 
             db_driver.updated_at = int(time.time())
+            if route_changes:
+                await db.flush()
+                await assign_driver_route(db, db_driver, route_name)  # routes.driver_id, or a clear refusal
 
             await db.commit()
             await db.refresh(db_driver)
 
-            # Count students for this driver by route
-            from src.core.models import DBStudent
-            student_result = await db.execute(
-                select(DBStudent).where(DBStudent.route == db_driver.route)
-            )
-            student_count = len(student_result.scalars().all())
+            student_count = await _rider_count(db, db_driver.id)
 
             return Driver(
                 name=db_driver.name,
@@ -248,6 +256,9 @@ class DriverService:
                 experience_years=db_driver.experience_years,
                 total_students=student_count
             )
+        except HTTPException:
+            await db.rollback()
+            raise
         except Exception as e:
             await db.rollback()
             raise HTTPException(status_code=500, detail=f"Error updating driver: {str(e)}")
@@ -282,12 +293,7 @@ class DriverService:
             db_driver = db_driver.scalars().first()
 
             if db_driver:
-                # Count students for this driver by route
-                from src.core.models import DBStudent
-                student_result = await db.execute(
-                    select(DBStudent).where(DBStudent.route == db_driver.route)
-                )
-                student_count = len(student_result.scalars().all())
+                student_count = await _rider_count(db, db_driver.id)
 
                 return Driver(
                     name=db_driver.name,

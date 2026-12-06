@@ -50,6 +50,13 @@ jobs:
             test_scheduler_service.py \
             -q -o addopts=''
 
+      - name: Run route, student and driver link tests
+        run: |
+          python -m pytest \
+            tests_school/test_routes_api.py \
+            tests_school/test_route_links_api.py \
+            -q --noconftest -o addopts=''
+
   frontend-production-build:
     name: Frontend Production Build and TypeScript
     runs-on: ubuntu-latest
