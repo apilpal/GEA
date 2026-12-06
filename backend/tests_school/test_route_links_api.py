@@ -372,3 +372,49 @@ def test_the_repair_links_only_exact_matches_and_reports_the_rest(env):
         again = relink_existing(s, apply=True)
     assert again["students_route_linked"] == 0 and again["students_class_linked"] == 0 and again["routes_driver_linked"] == 0
     engine.dispose()
+
+
+def test_a_route_whose_driver_no_longer_exists_can_be_given_to_a_new_driver(env):
+    # Old data: the route still holds the id of a driver that was removed (the database does not enforce it).
+    env.route("North Route")
+    engine = sa.create_engine(f"sqlite:///{env.db_file}")
+    with engine.begin() as conn:
+        conn.execute(sa.text("UPDATE routes SET driver_id = 999"))
+    engine.dispose()
+    assert env.summary()["North Route"]["driver_name"] == "No driver assigned"
+    response = env.driver("Test Driver One", route="North Route")
+    assert response.status_code == 200, response.text
+    assert env.summary()["North Route"]["driver_name"] == "Test Driver One"
+    # a real second driver is still refused
+    assert env.driver("Test Driver Two", route="North Route").status_code == 409
+
+
+def test_the_repair_clears_links_to_rows_that_no_longer_exist_and_relinks_by_text(env):
+    engine = sa.create_engine(f"sqlite:///{env.db_file}")
+    with Session(engine) as s:
+        north = DBRoute(name="North Route", monthly_fee=400, driver_id=999)             # driver 999 does not exist
+        s.add(north)
+        s.flush()
+        s.add_all([
+            DBStudent(name="Lost Link", route="North Route", route_id=999, class_="6", class_section_id=998,
+                      created_at=0, updated_at=0),                                      # route 999, class 998 gone
+            DBStudent(name="Good Link", route="North Route", route_id=north.id, class_="6",
+                      class_section_id=env.sections["6-A"], created_at=0, updated_at=0)])
+        s.commit()
+    with Session(engine) as s:
+        dry = relink_existing(s, apply=False)
+    assert dry["routes_driver_dangling_cleared"] == 1 and dry["students_route_dangling_cleared"] == 1
+    assert dry["students_class_dangling_cleared"] == 1
+    assert env.rows("SELECT driver_id FROM routes") == [(999,)]                         # a dry run writes nothing
+    with Session(engine) as s:
+        report = relink_existing(s, apply=True)
+    assert report["students_route_linked"] == 1 and report["students_class_linked"] == 1   # relinked by exact text
+    assert env.rows("SELECT driver_id FROM routes") == [(None,)]
+    rows = dict(env.rows("SELECT name, route_id FROM students"))
+    north_id = env.rows("SELECT id FROM routes")[0][0]
+    assert rows == {"Lost Link": north_id, "Good Link": north_id}
+    assert env.rows("SELECT class_section_id FROM students WHERE name = 'Lost Link'") == [(env.sections["6-A"],)]
+    with Session(engine) as s:
+        again = relink_existing(s, apply=True)
+    assert again["routes_driver_dangling_cleared"] == 0 and again["students_route_dangling_cleared"] == 0
+    engine.dispose()

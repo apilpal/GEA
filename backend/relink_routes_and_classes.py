@@ -37,6 +37,11 @@ def main() -> None:
     print(f"  students linked to a route:  {report['students_route_linked']}")
     print(f"  students linked to a class:  {report['students_class_linked']}")
     print(f"  routes linked to a driver:   {report['routes_driver_linked']}")
+    for key, label in (("routes_driver_dangling_cleared", "routes whose driver no longer exists (link cleared)"),
+                       ("students_route_dangling_cleared", "students whose route no longer exists (link cleared)"),
+                       ("students_class_dangling_cleared", "students whose class no longer exists (link cleared)")):
+        if report[key]:
+            print(f"  {label}: {report[key]}")
     show("Students whose route name matches no route (add the route, then rerun):", report["students_route_unmatched"])
     show("Students whose class could not be linked:", report["students_class_unmatched"])
     show("Drivers whose route name matches no route:", report["drivers_route_unmatched"])
