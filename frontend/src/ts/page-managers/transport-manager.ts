@@ -1,6 +1,7 @@
 // Transport page manager
 import { apiService } from '@/ts/services/api-service';
 import { escapeHtml } from '../utils/escape';
+import type { Rider, RouteSummary } from './transport-routes';
 
 /**
  * Loads available drivers for the transport page and populates the driver selection dropdown.
@@ -40,8 +41,7 @@ export async function loadDriversForTransportPage(): Promise<void> {
 }
 
 /**
- * Handles driver selection changes from the dropdown.
- * Updates the driver info component and loads students for the selected driver.
+ * Handles driver selection changes from the dropdown: shows that driver's real route and riders.
  * @param {Event} event - The change event from the select element.
  */
 function handleDriverSelection(event: Event) {
@@ -49,66 +49,85 @@ function handleDriverSelection(event: Event) {
     const selectedDriver = select.value;
 
     if (selectedDriver) {
-        // Update driver info component
-        const driverInfo = document.querySelector('driver-info') as any;
-        if (driverInfo) {
-            driverInfo.setDriver(selectedDriver);
-        }
-
-        // Load students for this driver
-        loadDriverStudents(selectedDriver);
+        void loadDriverStudents(selectedDriver);
+    } else {
+        lastDriverRequest += 1;
+        showRiderMessage(CHOOSE_DRIVER);
     }
 }
 
+const CHOOSE_DRIVER = 'Choose a driver above to see the students on their route.';
+const NOT_ALLOWED = 'Transport routes are for the admin and the office clerk.';
+const RIDERS_FAILED = 'Could not load the riders. Please try again.';
+
+// A slow answer for a driver picked earlier must never replace the driver picked last.
+let lastDriverRequest = 0;
+
+/** Puts one plain line in the Route Details table (never markup). */
+function showRiderMessage(text: string): void {
+    const body = document.getElementById('driver-table-body');
+    if (!body) return;
+    const cell = document.createElement('td');
+    cell.colSpan = 5;
+    cell.className = 'loading-cell';
+    cell.textContent = text;
+    const row = document.createElement('tr');
+    row.append(cell);
+    body.replaceChildren(row);
+}
+
+/** Lists the riders of a route: number, route, name, class and admission number, all as text. */
+function showRiders(route: RouteSummary, riders: Rider[]): void {
+    const body = document.getElementById('driver-table-body');
+    if (!body) return;
+    if (riders.length === 0) {
+        showRiderMessage('No active riders on this route.');
+        return;
+    }
+    body.replaceChildren(...riders.map((rider, index) => {
+        const row = document.createElement('tr');
+        for (const text of [String(index + 1), route.name, rider.name, rider.class_label, rider.admission_no ?? '–']) {
+            const cell = document.createElement('td');
+            cell.textContent = text;
+            row.append(cell);
+        }
+        return row;
+    }));
+}
+
 /**
- * Loads and displays students assigned to a specific driver.
- * Updates the driver table with student information and driver info component with student count.
- * @param {string} driverName - The name of the driver to load students for.
- * @returns {Promise<void>} Resolves when students are loaded and UI updated.
+ * Shows a driver's real route and riders. Everything comes from the database:
+ * the driver card from GET /drivers/{name}/info, the riders from the route that has this driver
+ * (GET /routes/summary, then GET /routes/{id}). Nothing is guessed: a driver with no route says so.
+ * @param {string} driverName - The name of the driver chosen in the dropdown.
+ * @returns {Promise<void>} Resolves when the table has been updated. It never throws.
  */
 export async function loadDriverStudents(driverName: string): Promise<void> {
+    const request = ++lastDriverRequest;
+    showRiderMessage('Loading riders…');
     try {
-        const response = await apiService.get(`/drivers/${encodeURIComponent(driverName)}`);
-        const students = response.data;
+        const [info, summary] = await Promise.all([
+            apiService.get<any>(`/drivers/${encodeURIComponent(driverName)}/info`),
+            apiService.get<{ routes: RouteSummary[] }>('/routes/summary')
+        ]);
+        if (request !== lastDriverRequest) return;
 
-        // Update the driver table with students
-        const tableBody = document.getElementById('driver-table-body');
-        if (tableBody && students && Array.isArray(students)) {
-            tableBody.innerHTML = '';
+        const card = document.querySelector('driver-info') as any;
+        if (card && info.data && !info.error) card.setDriverInfo(info.data);
 
-            students.forEach((student: any, index: number) => {
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${index + 1}</td>
-                    <td>${escapeHtml(student.route || '')}</td>
-                    <td>${escapeHtml(student.name || '')}</td>
-                    <td>${escapeHtml(student.father_name || '')}</td>
-                    <td>${escapeHtml(student.mobile || '')}</td>
-                    <td>${escapeHtml(student.class || '')}</td>
-                    <td>${escapeHtml(student.address || '')}</td>
-                    <td>${student.fees == null ? '—' : '₹' + escapeHtml(student.fees)}</td>
-                `;
-                tableBody.appendChild(row);
-            });
+        if (summary.status === 403) return showRiderMessage(NOT_ALLOWED);
+        if (summary.error || !summary.data) return showRiderMessage(RIDERS_FAILED);
+        const route = summary.data.routes.find(item => item.driver_name === driverName);
+        if (!route) return showRiderMessage('This driver has no route assigned.');
 
-            // Update driver info with student count
-            const driverInfo = document.querySelector('driver-info') as any;
-            if (driverInfo) {
-                driverInfo.setStudentCount(students.length);
-            }
-        }
+        const detail = await apiService.get<{ route: RouteSummary; riders: Rider[] }>(`/routes/${route.route_id}`);
+        if (request !== lastDriverRequest) return;
+        if (detail.status === 403) return showRiderMessage(NOT_ALLOWED);
+        if (detail.error || !detail.data) return showRiderMessage(RIDERS_FAILED);
+        showRiders(route, detail.data.riders);
     } catch (error) {
-        console.error('Failed to load driver students:', error);
-        const tableBody = document.getElementById('driver-table-body');
-        if (tableBody) {
-            tableBody.innerHTML = `
-                <tr>
-                    <td colspan="8" class="loading-cell">
-                        Failed to load student data. Please try again.
-                    </td>
-                </tr>
-            `;
-        }
+        console.error('Failed to load driver riders:', error);
+        if (request === lastDriverRequest) showRiderMessage(RIDERS_FAILED);
     }
 }
 

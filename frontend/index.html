@@ -247,10 +247,10 @@
                         <div class="control-group">
                             <label for="driver-select" class="control-label">
                                 <icon-route size="16"></icon-route>
-                                Select Transport Route:
+                                Select a driver:
                             </label>
                             <select id="driver-select" class="form-control">
-                                <option value="">Choose a transport route...</option>
+                                <option value="">Choose a driver...</option>
                             </select>
                             <button class="btn btn-secondary" id="refresh-drivers-btn" data-action="refresh-drivers">
                                 <icon-sync size="16"></icon-sync>
@@ -300,18 +300,14 @@
                                         <th>#</th>
                                         <th>Route</th>
                                         <th>Student Name</th>
-                                        <th>Parent Name</th>
-                                        <th>Contact</th>
-                                        <th>Grade</th>
-                                        <th>Pickup Location</th>
-                                        <th>Transport Fee</th>
+                                        <th>Class</th>
+                                        <th>Admission No</th>
                                     </tr>
                                 </thead>
                                 <tbody id="driver-table-body">
                                     <tr>
-                                        <td colspan="8" class="loading-cell">
-                                            <icon-spinner size="20"></icon-spinner>
-                                            Loading transport data...
+                                        <td colspan="5" class="loading-cell">
+                                            Choose a driver above to see the students on their route.
                                         </td>
                                     </tr>
                                 </tbody>

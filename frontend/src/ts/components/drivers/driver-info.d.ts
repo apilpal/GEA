@@ -7,7 +7,6 @@ declare class DriverInfo extends BaseComponent {
     connectedCallback(): void;
     protected render(): void;
     protected setupEventListeners(): void;
-    setDriver(driver: string): void;
     setStudentCount(count: number): void;
     setDriverInfo(info: DriverInfoData): void;
 }

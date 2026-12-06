@@ -29,25 +29,32 @@ class DriverInfo extends BaseComponent {
      */
     protected render(): void {
         const shadow = this.shadowRoot!;
-        const driverName = this.driver ? this.driver.name.charAt(0).toUpperCase() + this.driver.name.slice(1) : 'Unknown';
+        const driver = this.driver;
+        // Nothing is made up: with no driver chosen the card says so, and a missing route or status shows a dash.
+        const title = driver ? driver.name : 'No driver selected';
+        const initial = driver ? driver.name.charAt(0).toUpperCase() : '–';
+        const count = driver ? `${this.studentCount} ${this.studentCount === 1 ? 'Student' : 'Students'}` : 'Choose a driver to see their route';
+        const route = driver ? (driver.route || 'No route') : '–';
+        const status = driver?.status ? driver.status.charAt(0).toUpperCase() + driver.status.slice(1) : '–';
+        const statusClass = driver?.status ? `status-${driver.status}` : '';
 
         shadow.innerHTML = `
             <div class="driver-info-card">
                 <div class="driver-header">
-                    <div class="driver-avatar">${escapeHtml(driverName.charAt(0))}</div>
+                    <div class="driver-avatar">${escapeHtml(initial)}</div>
                     <div class="driver-details">
-                        <h3>${escapeHtml(driverName)} Driver</h3>
-                        <p class="student-count">${escapeHtml(this.studentCount)} Students</p>
+                        <h3>${escapeHtml(title)}</h3>
+                        <p class="student-count">${escapeHtml(count)}</p>
                     </div>
                 </div>
                 <div class="driver-stats">
                     <div class="stat-item">
                         <span class="stat-label">Route:</span>
-                        <span class="stat-value">${escapeHtml(this.driver?.route || 'N/A')}</span>
+                        <span class="stat-value">${escapeHtml(route)}</span>
                     </div>
                     <div class="stat-item">
                         <span class="stat-label">Status:</span>
-                        <span class="stat-value status-${escapeHtml(this.driver?.status || 'active')}">${escapeHtml((this.driver?.status || 'active').charAt(0).toUpperCase() + (this.driver?.status || 'active').slice(1))}</span>
+                        <span class="stat-value ${escapeHtml(statusClass)}">${escapeHtml(status)}</span>
                     </div>
                 </div>
             </div>
@@ -60,25 +67,6 @@ class DriverInfo extends BaseComponent {
      */
     protected setupEventListeners(): void {
         // Add any event listeners if needed
-    }
-
-    /**
-     * Sets the driver information using just a driver name string.
-     * Creates a basic driver object with default values and the provided name.
-     * @param {string} driver - The driver name to set
-     */
-    setDriver(driver: string) {
-        const newDriver = {
-            name: driver,
-            route: driver,
-            status: 'active' as const,
-            total_students: this.studentCount
-        };
-        if (this.driver === newDriver || (this.driver && JSON.stringify(this.driver) === JSON.stringify(newDriver))) {
-            return; // No change, skip render
-        }
-        this.driver = newDriver;
-        this.markForRender();
     }
 
     /**
